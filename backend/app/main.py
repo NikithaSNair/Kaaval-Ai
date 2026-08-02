@@ -1,7 +1,12 @@
 from fastapi import FastAPI, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
+from app.core.database import create_db_and_tables
 
 app = FastAPI(title="ACPIA - Agentic Child Protection Investigation Assistant")
+
+@app.on_event("startup")
+def on_startup():
+    create_db_and_tables()
 
 app.add_middleware(
     CORSMiddleware,

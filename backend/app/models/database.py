@@ -1,0 +1,140 @@
+from sqlmodel import SQLModel, Field, Relationship, Column, JSON
+from typing import Optional, List, Dict, Any
+from datetime import datetime
+from enum import Enum
+import uuid
+
+class PriorityLevel(str, Enum):
+    LOW = "LOW"
+    MEDIUM = "MEDIUM"
+    HIGH = "HIGH"
+    CRITICAL = "CRITICAL"
+
+class Case(SQLModel, table=True):
+    __tablename__ = "cases"
+
+    id: Optional[str] = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
+    case_number: str = Field(index=True, unique=True)          # e.g. ACPIA-2026-001
+    title: Optional[str] = None
+    description: Optional[str] = None
+    status: str = Field(default="open")                        # open / processing / closed
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    created_by: Optional[str] = None                           # officer name / ID
+
+    # Relationships
+    evidence_files: List["EvidenceFile"] = Relationship(back_populates="case")
+    messages: List["Message"] = Relationship(back_populates="case")
+    entities: List["Entity"] = Relationship(back_populates="case")
+    indicators: List["Indicator"] = Relationship(back_populates="case")
+    timeline_events: List["TimelineEvent"] = Relationship(back_populates="case")
+    reports: List["Report"] = Relationship(back_populates="case")
+
+class EvidenceFile(SQLModel, table=True):
+    __tablename__ = "evidence_files"
+
+    id: Optional[str] = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
+    case_id: str = Field(foreign_key="cases.id", index=True)
+    original_filename: str
+    stored_path: str
+    file_type: str                                             # whatsapp, telegram, image, audio, pdf, browser_history...
+    mime_type: Optional[str] = None
+    file_size: Optional[int] = None
+    sha256_hash: str = Field(index=True)                       # Critical for integrity
+    uploaded_at: datetime = Field(default_factory=datetime.utcnow)
+    processing_status: str = Field(default="pending")          # pending / processing / completed / failed
+
+    case: Optional[Case] = Relationship(back_populates="evidence_files")
+
+class Message(SQLModel, table=True):
+    __tablename__ = "messages"
+
+    id: Optional[str] = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
+    case_id: str = Field(foreign_key="cases.id", index=True)
+    evidence_file_id: Optional[str] = Field(default=None, foreign_key="evidence_files.id")
+    
+    source: str                                                # whatsapp / telegram / sms / email
+    message_id_original: Optional[str] = None                  # original ID from chat export
+    sender: Optional[str] = None
+    receiver: Optional[str] = None
+    timestamp: Optional[datetime] = None
+    content: str
+    is_media: bool = Field(default=False)
+    media_path: Optional[str] = None
+    raw_metadata: Optional[Dict[str, Any]] = Field(default=None, sa_column=Column(JSON))
+
+    case: Optional[Case] = Relationship(back_populates="messages")
+
+class Entity(SQLModel, table=True):
+    __tablename__ = "entities"
+
+    id: Optional[str] = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
+    case_id: str = Field(foreign_key="cases.id", index=True)
+    
+    entity_type: str                                           # person, phone, username, email, location, url, age, school...
+    value: str = Field(index=True)
+    normalized_value: Optional[str] = None                     # cleaned version
+    confidence: Optional[float] = None
+    first_seen_at: Optional[datetime] = None
+    source_message_ids: Optional[List[str]] = Field(default=None, sa_column=Column(JSON))
+
+    case: Optional[Case] = Relationship(back_populates="entities")
+
+class EntityLink(SQLModel, table=True):
+    """Knowledge Graph edges"""
+    __tablename__ = "entity_links"
+
+    id: Optional[str] = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
+    case_id: str = Field(foreign_key="cases.id", index=True)
+    
+    source_entity_id: str = Field(foreign_key="entities.id")
+    target_entity_id: str = Field(foreign_key="entities.id")
+    relation_type: str                                         # uses_account, owns_phone, mentioned_in, located_at...
+    confidence: Optional[float] = None
+    evidence: Optional[str] = None
+
+class Indicator(SQLModel, table=True):
+    __tablename__ = "indicators"
+
+    id: Optional[str] = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
+    case_id: str = Field(foreign_key="cases.id", index=True)
+    
+    indicator_type: str                                        # asked_age, secrecy_request, photo_request, platform_migration, emotional_manipulation...
+    description: Optional[str] = None
+    confidence: float
+    evidence_message_ids: List[str] = Field(sa_column=Column(JSON))
+    detected_at: datetime = Field(default_factory=datetime.utcnow)
+    model_version: Optional[str] = None
+
+    case: Optional[Case] = Relationship(back_populates="indicators")
+
+class TimelineEvent(SQLModel, table=True):
+    __tablename__ = "timeline_events"
+
+    id: Optional[str] = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
+    case_id: str = Field(foreign_key="cases.id", index=True)
+    
+    event_time: datetime
+    event_type: str                                            # first_contact, age_inquiry, secrecy_request, photo_request, meeting_planned...
+    description: str
+    related_message_ids: Optional[List[str]] = Field(default=None, sa_column=Column(JSON))
+    related_entity_ids: Optional[List[str]] = Field(default=None, sa_column=Column(JSON))
+    importance: int = Field(default=1)                         # 1–5
+
+    case: Optional[Case] = Relationship(back_populates="timeline_events")
+
+class Report(SQLModel, table=True):
+    __tablename__ = "reports"
+
+    id: Optional[str] = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
+    case_id: str = Field(foreign_key="cases.id", index=True)
+    
+    priority: PriorityLevel
+    overall_confidence: float
+    summary: Optional[str] = None
+    indicators_summary: Optional[Dict[str, Any]] = Field(default=None, sa_column=Column(JSON))
+    pdf_path: Optional[str] = None
+    generated_at: datetime = Field(default_factory=datetime.utcnow)
+    generated_by: str = Field(default="ACPIA Report Agent")
+
+    case: Optional[Case] = Relationship(back_populates="reports")

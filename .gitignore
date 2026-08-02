@@ -1,0 +1,29 @@
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# SQLite Database files (if using SQLite)
+*.db
+*.sqlite3
+
+# Python Bytecode & Cache
+__pycache__/
+*.py[cod]
+
+# Uploads & Data Directories
+data/uploads/*
+data/vector_db/*
+!data/uploads/.gitkeep
+!data/vector_db/.gitkeep
+
+# Ignore raw datasets, XML files, and zip archives
+data/pan12/*.zip
+data/pan12/**/*.zip
+data/pan12/**/*.xml
+data/pan12/**/*.txt
+
+# Ignore full data directory contents except placeholders
+data/*
+!data/.gitkeep
+
