@@ -1,0 +1,13 @@
+KAAVAL AI rules.
+- Do only the step I give. Touch only the files I name; ask before touching others.
+- Keep FastAPI + SQLModel. No new dependency without asking.
+- Never write grooming, sexual or abusive text, even in tests. Fixtures use neutral text or placeholders like MSG_TRUST_01.
+- No nudity/CSAM/face/voice-biometric features. Images = chat screenshots only.
+- Original evidence files are immutable; derived data goes elsewhere.
+- Every finding/report sentence carries evidence refs (message or artifact id + char offsets).
+- External network or LLM only if case.data_class == "synthetic" and ALLOW_EXTERNAL_LLM=true. Default LLM is local Ollama.
+- Never log evidence text.
+- Wording: "indicators", "review priority". Never "guilty" or "confirmed".
+- Write 3-5 focused tests per step; run only those.
+- Never read node_modules, data/, .git, or the whole repo. Open files by path or grep.
+- Final reply: max 5 lines: files changed + how to test.

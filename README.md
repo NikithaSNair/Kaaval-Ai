@@ -1,15 +1,13 @@
 # Kaaval-Ai
 Ai assisted tech for online grooming detection 
-# ACPIA: Agentic Child Protection Investigation Assistant
 
 **An AI-Powered Investigation Platform for Online Grooming Detection and Digital Evidence Analysis**  
-Designed for Kerala Police Cyber Cells
 
 ---
 
 ## Overview
 
-ACPIA is an end-to-end AI investigation assistance platform that helps police officers analyze digital evidence extracted from seized devices. After forensic tools (Cellebrite / Magnet AXIOM) export chats, images, voice notes, browser history and other files, investigators upload them into ACPIA.
+Kaaval-AI is an end-to-end AI investigation assistance platform that helps police officers analyze digital evidence extracted from seized devices. After forensic tools (Cellebrite / Magnet AXIOM) export chats, images, voice notes, browser history and other files, investigators upload them into ACPIA.
 
 The system automatically:
 - Parses multi-format evidence
@@ -19,7 +17,7 @@ The system automatically:
 - Answers investigator questions via RAG
 - Generates structured, evidence-linked PDF reports
 
-**ACPIA does not decide guilt.** It surfaces indicators, evidence, and explanations so that the human investigator remains fully in control.
+**Kaaval AI does not decide guilt.** It surfaces indicators, evidence, and explanations so that the human investigator remains fully in control.
 
 ---
 
@@ -78,10 +76,10 @@ text---
 ## Dataset Strategy
 
 **Training**
-- PAN-12 Sexual Predator Identification dataset (Zenodo)
+- 
 
 **Demonstration & Evaluation**
-- ACPIA Synthetic Investigation Dataset v1  
+- Kaaval AI Synthetic Investigation Dataset v1  
   (8–12 complete multi-source cases containing WhatsApp, Telegram, images, voice notes, browser history, etc.)
 
 ---
@@ -125,7 +123,7 @@ text---
 ## Research Contribution
 
 Existing systems either extract digital evidence or perform conversation classification.  
-ACPIA integrates fine-tuned grooming detection, multi-source evidence correlation, knowledge graphs, explainable AI, RAG-based investigator assistance, and automated report generation into a unified investigation platform designed for real police workflows.
+Kaaval AI integrates fine-tuned grooming detection, multi-source evidence correlation, knowledge graphs, explainable AI, RAG-based investigator assistance, and automated report generation into a unified investigation platform designed for real police workflows.
 
 ---
 
