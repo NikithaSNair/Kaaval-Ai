@@ -3,9 +3,23 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+
 class Settings:
     PROJECT_NAME: str = "ACPIA Backend"
-    DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite:///./acpia.db")
-    UPLOAD_DIR: str = os.getenv("UPLOAD_DIR", "./data/uploads")
+    DATABASE_URL: str = os.getenv("DATABASE_URL", "")
+    if not DATABASE_URL:
+        raise ValueError("DATABASE_URL must be set")
+
+    ALLOWED_ORIGINS: list[str] = [
+        origin.strip()
+        for origin in os.getenv("ALLOWED_ORIGINS", "").split(",")
+        if origin.strip()
+    ]
+    MAX_UPLOAD_MB: int = int(os.getenv("MAX_UPLOAD_MB", "200"))
+    DATA_DIR: str = os.getenv("DATA_DIR", "./data")
+    UPLOAD_DIR: str = os.getenv("UPLOAD_DIR", os.path.join(DATA_DIR, "uploads"))
+    ALLOW_EXTERNAL_LLM: bool = (
+        os.getenv("ALLOW_EXTERNAL_LLM", "false").strip().lower() == "true"
+    )
 
 settings = Settings()
