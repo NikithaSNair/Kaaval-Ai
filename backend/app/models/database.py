@@ -121,7 +121,13 @@ class EvidenceFile(SQLModel, table=True):
     mime_type: Optional[str] = None
     file_size: Optional[int] = None
     sha256_hash: str = Field(index=True)                       # Critical for integrity
-    uploaded_at: datetime = Field(default_factory=datetime.utcnow)
+    source_label: Optional[str] = None
+    uploader_id: Optional[str] = Field(default=None, foreign_key="users.id", index=True)
+    parent_evidence_id: Optional[str] = Field(
+        default=None, foreign_key="evidence_files.id", index=True
+    )
+    kind: Optional[str] = None
+    uploaded_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     processing_status: str = Field(default="pending")          # pending / processing / completed / failed
 
     case: Optional[Case] = Relationship(back_populates="evidence_files")
