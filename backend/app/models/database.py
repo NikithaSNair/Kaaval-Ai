@@ -1,5 +1,5 @@
 from sqlmodel import SQLModel, Field, Relationship, Column, JSON
-from sqlalchemy import Enum as SAEnum
+from sqlalchemy import Enum as SAEnum, UniqueConstraint
 from typing import Optional, List, Dict, Any
 from datetime import datetime, timezone
 from enum import Enum
@@ -30,6 +30,20 @@ class User(SQLModel, table=True):
     active: bool = Field(default=True)
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
+class DataClass(str, Enum):
+    SYNTHETIC = "synthetic"
+    REAL = "real"
+    UNKNOWN = "unknown"
+
+def default_case_settings() -> Dict[str, Any]:
+    return {
+        "dateOrder": "dd/mm",
+        "ocrLangs": "eng",
+        "audioMaxSec": 300,
+        "windowN": 10,
+        "windowStep": 5,
+    }
+
 class PriorityLevel(str, Enum):
     LOW = "LOW"
     MEDIUM = "MEDIUM"
@@ -40,21 +54,61 @@ class Case(SQLModel, table=True):
     __tablename__ = "cases"
 
     id: Optional[str] = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
-    case_number: str = Field(index=True, unique=True)          # e.g. ACPIA-2026-001
+    case_number: str = Field(index=True, unique=True)          # e.g. KAAVAL-2026-001
     title: Optional[str] = None
     description: Optional[str] = None
     status: str = Field(default="open")                        # open / processing / closed
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    data_class: DataClass = Field(
+        default=DataClass.UNKNOWN,
+        sa_column=Column(
+            SAEnum(
+                DataClass,
+                values_callable=lambda enum_cls: [member.value for member in enum_cls],
+                name="dataclass",
+            ),
+            nullable=False,
+            server_default="unknown",
+        ),
+    )
+    tz: str = Field(default="Asia/Kolkata", sa_column_kwargs={"server_default": "Asia/Kolkata"})
+    settings: Dict[str, Any] = Field(
+        default_factory=default_case_settings,
+        sa_column=Column(JSON, nullable=False),
+    )
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     created_by: Optional[str] = None                           # officer name / ID
 
     # Relationships
+    members: List["CaseMember"] = Relationship(back_populates="case")
     evidence_files: List["EvidenceFile"] = Relationship(back_populates="case")
     messages: List["Message"] = Relationship(back_populates="case")
     entities: List["Entity"] = Relationship(back_populates="case")
     indicators: List["Indicator"] = Relationship(back_populates="case")
     timeline_events: List["TimelineEvent"] = Relationship(back_populates="case")
     reports: List["Report"] = Relationship(back_populates="case")
+
+class CaseMember(SQLModel, table=True):
+    __tablename__ = "case_members"
+    __table_args__ = (UniqueConstraint("case_id", "user_id", name="uq_case_member_case_user"),)
+
+    id: Optional[str] = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
+    case_id: str = Field(foreign_key="cases.id", index=True)
+    user_id: str = Field(foreign_key="users.id", index=True)
+    role: UserRole = Field(
+        default=UserRole.INVESTIGATOR,
+        sa_column=Column(
+            SAEnum(
+                UserRole,
+                values_callable=lambda enum_cls: [member.value for member in enum_cls],
+                name="casememberrole",
+            ),
+            nullable=False,
+        ),
+    )
+    added_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+    case: Optional[Case] = Relationship(back_populates="members")
 
 class EvidenceFile(SQLModel, table=True):
     __tablename__ = "evidence_files"
