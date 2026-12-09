@@ -2,6 +2,7 @@ fastapi
 uvicorn[standard]
 python-multipart
 sqlmodel
+alembic
 psycopg2-binary
 python-dotenv
 pydantic
