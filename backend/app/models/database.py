@@ -131,6 +131,34 @@ class EvidenceFile(SQLModel, table=True):
     processing_status: str = Field(default="pending")          # pending / processing / completed / failed
 
     case: Optional[Case] = Relationship(back_populates="evidence_files")
+    custody_events: List["CustodyEvent"] = Relationship(back_populates="evidence_file")
+
+class CustodyEvent(SQLModel, table=True):
+    __tablename__ = "custody_events"
+
+    id: Optional[str] = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
+    evidence_id: str = Field(foreign_key="evidence_files.id", index=True)
+    seq: int = Field(default=1, index=True)
+    action: str
+    actor_id: Optional[str] = Field(default=None, foreign_key="users.id", index=True)
+    details: Dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON, nullable=False))
+    prev_hash: str
+    event_hash: str = Field(index=True)
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+    evidence_file: Optional[EvidenceFile] = Relationship(back_populates="custody_events")
+
+class AuditLog(SQLModel, table=True):
+    __tablename__ = "audit_logs"
+
+    id: Optional[str] = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
+    actor_id: Optional[str] = Field(default=None, foreign_key="users.id", index=True)
+    case_id: Optional[str] = Field(default=None, foreign_key="cases.id", index=True)
+    action: str = Field(index=True)
+    target_type: str = Field(index=True)
+    target_id: str = Field(index=True)
+    details: Dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON, nullable=False))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), index=True)
 
 class Message(SQLModel, table=True):
     __tablename__ = "messages"

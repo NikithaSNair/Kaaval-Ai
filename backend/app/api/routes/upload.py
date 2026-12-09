@@ -1,15 +1,22 @@
-from typing import Optional
+from datetime import datetime
+from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from sqlmodel import Session, select
 
 from app.core.database import get_session
 from app.core.security import current_user
-from app.models.database import Case, CaseMember, User, UserRole
+from app.models.database import Case, CaseMember, EvidenceFile, User, UserRole
+from app.services.custody import (
+    append_custody,
+    audit,
+    get_custody_events,
+    verify_custody_chain,
+)
 from app.services.ingest import ingest_evidence_stream
 
-router = APIRouter(prefix="/cases", tags=["Evidence Upload"])
+router = APIRouter(tags=["Evidence Upload"])
 
 _ALLOWED_UPLOAD_ROLES = {UserRole.INVESTIGATOR.value, UserRole.ADMIN.value}
 
@@ -27,6 +34,29 @@ class EvidenceUploadResponse(BaseModel):
     parent_evidence_id: Optional[str] = None
     kind: Optional[str] = None
     processing_status: str
+
+
+class CustodyEventRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    evidence_id: str
+    seq: int
+    action: str
+    actor_id: Optional[str] = None
+    details: Dict[str, Any]
+    prev_hash: str
+    event_hash: str
+    timestamp: datetime
+
+
+class CustodyVerifyResponse(BaseModel):
+    valid: bool
+    evidence_id: str
+    event_count: int
+    head_hash: Optional[str] = None
+    failed_event_id: Optional[str] = None
+    failed_seq: Optional[int] = None
 
 
 def _require_upload_member(
@@ -62,8 +92,33 @@ def _require_upload_member(
     return case, user
 
 
+def _require_evidence_member(
+    evidence_id: str,
+    user: User = Depends(current_user),
+    session: Session = Depends(get_session),
+) -> EvidenceFile:
+    evidence = session.get(EvidenceFile, evidence_id)
+    if evidence is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Evidence not found",
+        )
+    membership = session.exec(
+        select(CaseMember).where(
+            CaseMember.case_id == evidence.case_id,
+            CaseMember.user_id == user.id,
+        )
+    ).first()
+    if membership is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Case membership required",
+        )
+    return evidence
+
+
 @router.post(
-    "/{case_id}/evidence",
+    "/cases/{case_id}/evidence",
     response_model=EvidenceUploadResponse,
     status_code=status.HTTP_201_CREATED,
 )
@@ -86,6 +141,36 @@ async def upload_evidence(
         parent_evidence_id=parent_evidence_id,
         kind=kind,
     )
+
+    custody_action = "SUBMIT_DUPLICATE_LINK" if deduplicated else "SUBMIT_NEW"
+    custody_details: Dict[str, Any] = {
+        "sha256_hash": evidence.sha256_hash,
+        "file_size": evidence.file_size or 0,
+        "original_filename": evidence.original_filename,
+        "deduplicated": deduplicated,
+        "kind": evidence.kind,
+        "source_label": evidence.source_label,
+    }
+    append_custody(
+        session,
+        evidence_id=evidence.id,
+        action=custody_action,
+        actor_id=user.id,
+        details=custody_details,
+        commit=False,
+    )
+    audit(
+        session,
+        actor_id=user.id,
+        case_id=case.id,
+        action=custody_action,
+        target_type="evidence_file",
+        target_id=evidence.id,
+        details=custody_details,
+        commit=False,
+    )
+    session.commit()
+
     return EvidenceUploadResponse(
         evidence_id=evidence.id,
         case_id=evidence.case_id,
@@ -100,3 +185,21 @@ async def upload_evidence(
         kind=evidence.kind,
         processing_status=evidence.processing_status,
     )
+
+
+@router.get("/evidence/{evidence_id}/custody", response_model=List[CustodyEventRead])
+def list_evidence_custody(
+    evidence: EvidenceFile = Depends(_require_evidence_member),
+    session: Session = Depends(get_session),
+) -> List[CustodyEventRead]:
+    events = get_custody_events(session, evidence.id)
+    return [CustodyEventRead.model_validate(event) for event in events]
+
+
+@router.get("/evidence/{evidence_id}/custody/verify", response_model=CustodyVerifyResponse)
+def verify_evidence_custody(
+    evidence: EvidenceFile = Depends(_require_evidence_member),
+    session: Session = Depends(get_session),
+) -> CustodyVerifyResponse:
+    result = verify_custody_chain(session, evidence.id)
+    return CustodyVerifyResponse(**result)
