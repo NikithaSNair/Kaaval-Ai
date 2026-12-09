@@ -21,5 +21,8 @@ class Settings:
     ALLOW_EXTERNAL_LLM: bool = (
         os.getenv("ALLOW_EXTERNAL_LLM", "false").strip().lower() == "true"
     )
+    JWT_SECRET: str = os.getenv("JWT_SECRET", "dev-insecure-jwt-secret-change-me")
+    JWT_ALGORITHM: str = os.getenv("JWT_ALGORITHM", "HS256")
+    JWT_EXPIRE_MINUTES: int = int(os.getenv("JWT_EXPIRE_MINUTES", "30"))
 
 settings = Settings()

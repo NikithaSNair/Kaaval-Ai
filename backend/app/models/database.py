@@ -1,8 +1,34 @@
 from sqlmodel import SQLModel, Field, Relationship, Column, JSON
+from sqlalchemy import Enum as SAEnum
 from typing import Optional, List, Dict, Any
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import Enum
 import uuid
+
+class UserRole(str, Enum):
+    ADMIN = "admin"
+    INVESTIGATOR = "investigator"
+    VIEWER = "viewer"
+
+class User(SQLModel, table=True):
+    __tablename__ = "users"
+
+    id: Optional[str] = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
+    email: str = Field(index=True, unique=True)
+    password_hash: str
+    role: UserRole = Field(
+        default=UserRole.VIEWER,
+        sa_column=Column(
+            SAEnum(
+                UserRole,
+                values_callable=lambda enum_cls: [member.value for member in enum_cls],
+                name="userrole",
+            ),
+            nullable=False,
+        ),
+    )
+    active: bool = Field(default=True)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class PriorityLevel(str, Enum):
     LOW = "LOW"

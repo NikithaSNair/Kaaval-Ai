@@ -6,3 +6,6 @@ alembic
 psycopg2-binary
 python-dotenv
 pydantic
+argon2-cffi
+PyJWT
+httpx2
