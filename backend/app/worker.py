@@ -1,12 +1,15 @@
 import logging
 import signal
 import time
+from pathlib import Path
 from typing import Callable, Dict, Optional
 
 from sqlmodel import Session
 
 from app.core.database import engine
-from app.models.database import Job, JobType
+from app.models.database import Case, EvidenceFile, Job, JobType
+from app.services.custody import append_custody
+from app.services.extract.whatsapp import extract_whatsapp_file
 from app.services.jobs import MAX_ATTEMPTS, claim_ready, complete_job, fail_job
 
 logger = logging.getLogger("kaaval.worker")
@@ -15,8 +18,53 @@ JobHandler = Callable[[Session, Job], None]
 
 
 def handle_extract(session: Session, job: Job) -> None:
-    """Stub handler for evidence extraction."""
-    logger.info("Stub EXTRACT job=%s case=%s", job.id, job.case_id)
+    """Extract structured artifacts from an uploaded EvidenceFile."""
+    evidence_id = (job.payload or {}).get("evidence_id")
+    if not evidence_id:
+        return
+
+    evidence = session.get(EvidenceFile, evidence_id)
+    if evidence is None:
+        logger.info("Skipping EXTRACT for missing evidence_id=%s job=%s", evidence_id, job.id)
+        return
+
+    case = session.get(Case, evidence.case_id)
+    if case is None:
+        raise ValueError(f"Missing case for evidence_id={evidence_id}")
+
+    evidence.processing_status = "processing"
+    session.add(evidence)
+    session.flush()
+
+    if evidence.file_type == "txt":
+        date_order = (case.settings or {}).get("dateOrder", "dd/mm")
+        tz_name = case.tz or "Asia/Kolkata"
+        messages = extract_whatsapp_file(
+            session,
+            case_id=case.id,
+            evidence_file_id=evidence.id,
+            file_path=Path(evidence.stored_path),
+            date_order=date_order,
+            tz_name=tz_name,
+        )
+        append_custody(
+            session,
+            evidence_id=evidence.id,
+            action="EXTRACT_COMPLETE",
+            actor_id=None,
+            details={"parser": "whatsapp", "message_count": len(messages)},
+            commit=False,
+        )
+        logger.info(
+            "Extracted WhatsApp messages count=%s evidence=%s case=%s",
+            len(messages),
+            evidence.id,
+            case.id,
+        )
+
+    evidence.processing_status = "completed"
+    session.add(evidence)
+    session.flush()
 
 
 def handle_analyze_case(session: Session, job: Job) -> None:
