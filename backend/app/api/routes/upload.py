@@ -7,7 +7,7 @@ from sqlmodel import Session, select
 
 from app.core.database import get_session
 from app.core.security import current_user
-from app.models.database import Case, CaseMember, EvidenceFile, User, UserRole
+from app.models.database import Case, CaseMember, EvidenceFile, JobType, User, UserRole
 from app.services.custody import (
     append_custody,
     audit,
@@ -15,6 +15,7 @@ from app.services.custody import (
     verify_custody_chain,
 )
 from app.services.ingest import ingest_evidence_stream
+from app.services.jobs import enqueue
 
 router = APIRouter(tags=["Evidence Upload"])
 
@@ -167,6 +168,13 @@ async def upload_evidence(
         target_type="evidence_file",
         target_id=evidence.id,
         details=custody_details,
+        commit=False,
+    )
+    enqueue(
+        session,
+        job_type=JobType.EXTRACT,
+        case_id=case.id,
+        payload={"evidence_id": evidence.id, "file_type": evidence.file_type},
         commit=False,
     )
     session.commit()

@@ -50,6 +50,19 @@ class PriorityLevel(str, Enum):
     HIGH = "HIGH"
     CRITICAL = "CRITICAL"
 
+class JobStatus(str, Enum):
+    QUEUED = "queued"
+    RUNNING = "running"
+    DONE = "done"
+    RETRY = "retry"
+    FAILED = "failed"
+
+class JobType(str, Enum):
+    EXTRACT = "EXTRACT"
+    ANALYZE_CASE = "ANALYZE_CASE"
+    REANALYZE_LEAD = "REANALYZE_LEAD"
+    BUILD_REPORT = "BUILD_REPORT"
+
 class Case(SQLModel, table=True):
     __tablename__ = "cases"
 
@@ -87,6 +100,7 @@ class Case(SQLModel, table=True):
     indicators: List["Indicator"] = Relationship(back_populates="case")
     timeline_events: List["TimelineEvent"] = Relationship(back_populates="case")
     reports: List["Report"] = Relationship(back_populates="case")
+    jobs: List["Job"] = Relationship(back_populates="case")
 
 class CaseMember(SQLModel, table=True):
     __tablename__ = "case_members"
@@ -159,6 +173,33 @@ class AuditLog(SQLModel, table=True):
     target_id: str = Field(index=True)
     details: Dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON, nullable=False))
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), index=True)
+
+class Job(SQLModel, table=True):
+    __tablename__ = "jobs"
+
+    id: Optional[str] = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
+    type: str = Field(index=True)
+    case_id: str = Field(foreign_key="cases.id", index=True)
+    payload: Dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON, nullable=False))
+    status: JobStatus = Field(
+        default=JobStatus.QUEUED,
+        sa_column=Column(
+            SAEnum(
+                JobStatus,
+                values_callable=lambda enum_cls: [member.value for member in enum_cls],
+                name="jobstatus",
+            ),
+            nullable=False,
+            server_default="queued",
+            index=True,
+        ),
+    )
+    attempts: int = Field(default=0)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), index=True)
+    claimed_at: Optional[datetime] = None
+    error: Optional[str] = None
+
+    case: Optional[Case] = Relationship(back_populates="jobs")
 
 class Message(SQLModel, table=True):
     __tablename__ = "messages"

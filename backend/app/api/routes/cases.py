@@ -11,10 +11,13 @@ from app.models.database import (
     Case,
     CaseMember,
     DataClass,
+    JobStatus,
+    JobType,
     User,
     UserRole,
     default_case_settings,
 )
+from app.services.jobs import enqueue, list_case_jobs
 
 router = APIRouter(prefix="/cases", tags=["Cases"])
 
@@ -49,6 +52,20 @@ class CaseRead(BaseModel):
     created_at: datetime
     updated_at: datetime
     created_by: Optional[str] = None
+
+
+class JobRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    type: str
+    case_id: str
+    payload: Dict[str, Any]
+    status: JobStatus
+    attempts: int
+    created_at: datetime
+    claimed_at: Optional[datetime] = None
+    error: Optional[str] = None
 
 
 def _next_case_number(session: Session) -> str:
@@ -137,3 +154,50 @@ def list_cases(
 @router.get("/{case_id}", response_model=CaseRead)
 def get_case(case: Case = Depends(require_case_member)) -> CaseRead:
     return CaseRead.model_validate(case)
+
+
+def _require_case_investigator_or_admin(
+    case_id: str,
+    user: User = Depends(current_user),
+    session: Session = Depends(get_session),
+) -> tuple[Case, User]:
+    case = require_case_member(case_id=case_id, user=user, session=session)
+    membership = session.exec(
+        select(CaseMember).where(
+            CaseMember.case_id == case_id,
+            CaseMember.user_id == user.id,
+        )
+    ).one()
+    role_val = (
+        membership.role.value if isinstance(membership.role, UserRole) else str(membership.role)
+    )
+    if role_val not in {UserRole.ADMIN.value, UserRole.INVESTIGATOR.value}:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Investigator or admin membership required",
+        )
+    return case, user
+
+
+@router.post("/{case_id}/analyze", response_model=JobRead, status_code=status.HTTP_202_ACCEPTED)
+def analyze_case(
+    case_and_user: tuple[Case, User] = Depends(_require_case_investigator_or_admin),
+    session: Session = Depends(get_session),
+) -> JobRead:
+    case, user = case_and_user
+    job = enqueue(
+        session,
+        job_type=JobType.ANALYZE_CASE,
+        case_id=case.id,
+        payload={"requested_by": user.id},
+    )
+    return JobRead.model_validate(job)
+
+
+@router.get("/{case_id}/jobs", response_model=List[JobRead])
+def get_case_jobs(
+    case: Case = Depends(require_case_member),
+    session: Session = Depends(get_session),
+) -> List[JobRead]:
+    jobs = list_case_jobs(session, case.id)
+    return [JobRead.model_validate(job) for job in jobs]
