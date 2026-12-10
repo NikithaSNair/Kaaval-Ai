@@ -7,6 +7,44 @@ from app.models.database import Job, JobStatus, JobType
 
 MAX_ATTEMPTS = 3
 
+EXTRACTION_STATUS_MAP: Dict[str, Dict[str, str]] = {
+    "parse_failed": {
+        "code": "parse_failed",
+        "job_status": JobStatus.FAILED.value,
+        "evidence_status": "parse_failed",
+        "label": "Parse failed",
+        "severity": "error",
+    },
+    "extract_ocr_empty": {
+        "code": "extract_ocr_empty",
+        "job_status": JobStatus.DONE.value,
+        "evidence_status": "extract_ocr_empty",
+        "label": "OCR extracted no text",
+        "severity": "warning",
+    },
+    "asr_low_conf": {
+        "code": "asr_low_conf",
+        "job_status": JobStatus.DONE.value,
+        "evidence_status": "asr_low_conf",
+        "label": "Low ASR confidence",
+        "severity": "warning",
+    },
+    "needs_split_or_reject": {
+        "code": "needs_split_or_reject",
+        "job_status": JobStatus.FAILED.value,
+        "evidence_status": "needs_split_or_reject",
+        "label": "Audio exceeds audioMaxSec limit",
+        "severity": "error",
+    },
+}
+
+
+def get_status_detail(result_status: Optional[str]) -> Optional[Dict[str, str]]:
+    """Return mapped status metadata for known extraction failure/warning codes."""
+    if not result_status:
+        return None
+    return EXTRACTION_STATUS_MAP.get(result_status)
+
 
 def enqueue(
     session: Session,

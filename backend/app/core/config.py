@@ -24,5 +24,7 @@ class Settings:
     JWT_SECRET: str = os.getenv("JWT_SECRET", "dev-insecure-jwt-secret-change-me")
     JWT_ALGORITHM: str = os.getenv("JWT_ALGORITHM", "HS256")
     JWT_EXPIRE_MINUTES: int = int(os.getenv("JWT_EXPIRE_MINUTES", "30"))
+    ASR_MODEL_SIZE: str = os.getenv("ASR_MODEL_SIZE", "base")
+    ASR_MIN_LOGPROB: float = float(os.getenv("ASR_MIN_LOGPROB", "-1.0"))
 
 settings = Settings()

@@ -95,6 +95,7 @@ class Case(SQLModel, table=True):
     # Relationships
     members: List["CaseMember"] = Relationship(back_populates="case")
     evidence_files: List["EvidenceFile"] = Relationship(back_populates="case")
+    artifacts: List["Artifact"] = Relationship(back_populates="case")
     messages: List["Message"] = Relationship(back_populates="case")
     entities: List["Entity"] = Relationship(back_populates="case")
     indicators: List["Indicator"] = Relationship(back_populates="case")
@@ -198,8 +199,24 @@ class Job(SQLModel, table=True):
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), index=True)
     claimed_at: Optional[datetime] = None
     error: Optional[str] = None
+    result_status: Optional[str] = Field(default=None, index=True)
 
     case: Optional[Case] = Relationship(back_populates="jobs")
+
+class Artifact(SQLModel, table=True):
+    __tablename__ = "artifacts"
+
+    id: Optional[str] = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
+    case_id: str = Field(foreign_key="cases.id", index=True)
+    evidence_file_id: Optional[str] = Field(
+        default=None, foreign_key="evidence_files.id", index=True
+    )
+    artifact_type: str = Field(index=True)
+    content: str
+    meta: Dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON, nullable=False))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+    case: Optional[Case] = Relationship(back_populates="artifacts")
 
 class Message(SQLModel, table=True):
     __tablename__ = "messages"

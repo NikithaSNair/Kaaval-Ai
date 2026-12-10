@@ -11,13 +11,15 @@ from app.models.database import (
     Case,
     CaseMember,
     DataClass,
+    EvidenceFile,
+    Job,
     JobStatus,
     JobType,
     User,
     UserRole,
     default_case_settings,
 )
-from app.services.jobs import enqueue, list_case_jobs
+from app.services.jobs import enqueue, get_status_detail, list_case_jobs
 
 router = APIRouter(prefix="/cases", tags=["Cases"])
 
@@ -66,6 +68,31 @@ class JobRead(BaseModel):
     created_at: datetime
     claimed_at: Optional[datetime] = None
     error: Optional[str] = None
+    result_status: Optional[str] = None
+    status_detail: Optional[Dict[str, str]] = None
+
+
+def _to_job_read(session: Session, job: Job) -> JobRead:
+    result_status = job.result_status
+    if result_status is None and job.payload:
+        evidence_id = job.payload.get("evidence_id")
+        if evidence_id:
+            ev = session.get(EvidenceFile, evidence_id)
+            if ev is not None and ev.processing_status not in ("pending", "processing"):
+                result_status = ev.processing_status
+    return JobRead(
+        id=job.id,
+        type=job.type,
+        case_id=job.case_id,
+        payload=job.payload,
+        status=job.status,
+        attempts=job.attempts,
+        created_at=job.created_at,
+        claimed_at=job.claimed_at,
+        error=job.error,
+        result_status=result_status,
+        status_detail=get_status_detail(result_status),
+    )
 
 
 def _next_case_number(session: Session) -> str:
@@ -191,7 +218,7 @@ def analyze_case(
         case_id=case.id,
         payload={"requested_by": user.id},
     )
-    return JobRead.model_validate(job)
+    return _to_job_read(session, job)
 
 
 @router.get("/{case_id}/jobs", response_model=List[JobRead])
@@ -200,4 +227,4 @@ def get_case_jobs(
     session: Session = Depends(get_session),
 ) -> List[JobRead]:
     jobs = list_case_jobs(session, case.id)
-    return [JobRead.model_validate(job) for job in jobs]
+    return [_to_job_read(session, job) for job in jobs]

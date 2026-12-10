@@ -7,14 +7,30 @@ from typing import Callable, Dict, Optional
 from sqlmodel import Session
 
 from app.core.database import engine
-from app.models.database import Case, EvidenceFile, Job, JobType
+from app.models.database import Case, EvidenceFile, Job, JobStatus, JobType
 from app.services.custody import append_custody
+from app.services.extract.audio import AUDIO_EXTENSIONS, extract_audio_file
 from app.services.extract.whatsapp import extract_whatsapp_file
-from app.services.jobs import MAX_ATTEMPTS, claim_ready, complete_job, fail_job
+from app.services.jobs import (
+    EXTRACTION_STATUS_MAP,
+    MAX_ATTEMPTS,
+    claim_ready,
+    complete_job,
+    fail_job,
+)
 
 logger = logging.getLogger("kaaval.worker")
 
 JobHandler = Callable[[Session, Job], None]
+
+
+class TerminalExtractStatus(Exception):
+    """Raised when extraction reaches a non-retryable terminal status."""
+
+    def __init__(self, status_code: str, message: str) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+        self.message = message
 
 
 def handle_extract(session: Session, job: Job) -> None:
@@ -36,17 +52,22 @@ def handle_extract(session: Session, job: Job) -> None:
     session.add(evidence)
     session.flush()
 
+    final_status = "completed"
+
     if evidence.file_type == "txt":
         date_order = (case.settings or {}).get("dateOrder", "dd/mm")
         tz_name = case.tz or "Asia/Kolkata"
-        messages = extract_whatsapp_file(
-            session,
-            case_id=case.id,
-            evidence_file_id=evidence.id,
-            file_path=Path(evidence.stored_path),
-            date_order=date_order,
-            tz_name=tz_name,
-        )
+        try:
+            messages = extract_whatsapp_file(
+                session,
+                case_id=case.id,
+                evidence_file_id=evidence.id,
+                file_path=Path(evidence.stored_path),
+                date_order=date_order,
+                tz_name=tz_name,
+            )
+        except (ValueError, UnicodeDecodeError) as exc:
+            raise TerminalExtractStatus("parse_failed", str(exc)) from exc
         append_custody(
             session,
             evidence_id=evidence.id,
@@ -61,9 +82,54 @@ def handle_extract(session: Session, job: Job) -> None:
             evidence.id,
             case.id,
         )
+    elif evidence.file_type in AUDIO_EXTENSIONS:
+        audio_max_sec = int((case.settings or {}).get("audioMaxSec", 300))
+        asr_status, artifacts = extract_audio_file(
+            session,
+            case_id=case.id,
+            evidence_file_id=evidence.id,
+            file_path=Path(evidence.stored_path),
+            file_type=evidence.file_type,
+            audio_max_sec=audio_max_sec,
+        )
+        if asr_status == "needs_split_or_reject":
+            append_custody(
+                session,
+                evidence_id=evidence.id,
+                action="AUDIO_REJECTED_TOO_LONG",
+                actor_id=None,
+                details={"audio_max_sec": audio_max_sec},
+                commit=False,
+            )
+            raise TerminalExtractStatus(
+                "needs_split_or_reject",
+                f"Audio duration exceeds audioMaxSec ({audio_max_sec}s)",
+            )
+        final_status = asr_status
+        append_custody(
+            session,
+            evidence_id=evidence.id,
+            action="EXTRACT_COMPLETE",
+            actor_id=None,
+            details={
+                "parser": "faster_whisper",
+                "segment_count": len(artifacts),
+                "status": final_status,
+            },
+            commit=False,
+        )
+        logger.info(
+            "Extracted audio segments count=%s status=%s evidence=%s case=%s",
+            len(artifacts),
+            final_status,
+            evidence.id,
+            case.id,
+        )
 
-    evidence.processing_status = "completed"
+    evidence.processing_status = final_status
+    job.result_status = final_status
     session.add(evidence)
+    session.add(job)
     session.flush()
 
 
@@ -122,6 +188,27 @@ def run_once(
         )
         handler(session, job)
         return complete_job(session, job)
+    except TerminalExtractStatus as term_exc:
+        evidence_id = (job.payload or {}).get("evidence_id")
+        if evidence_id:
+            evidence = session.get(EvidenceFile, evidence_id)
+            if evidence is not None:
+                evidence.processing_status = term_exc.status_code
+                session.add(evidence)
+        mapped = EXTRACTION_STATUS_MAP.get(term_exc.status_code, {})
+        job.result_status = term_exc.status_code
+        job.status = JobStatus(mapped.get("job_status", JobStatus.FAILED.value))
+        job.error = term_exc.message[:1000]
+        session.add(job)
+        session.commit()
+        session.refresh(job)
+        logger.warning(
+            "Job terminal status=%s job=%s case=%s",
+            term_exc.status_code,
+            job.id,
+            job.case_id,
+        )
+        return job
     except Exception as exc:
         session.rollback()
         refreshed = session.get(Job, job_id)
