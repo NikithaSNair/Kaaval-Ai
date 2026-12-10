@@ -30,11 +30,16 @@ class EvidenceUploadResponse(BaseModel):
     sha256_hash: str
     file_size: int
     deduplicated: bool
+    file_type: Optional[str] = None
     source_label: Optional[str] = None
     uploader_id: Optional[str] = None
     parent_evidence_id: Optional[str] = None
     kind: Optional[str] = None
     processing_status: str
+    children: List["EvidenceUploadResponse"] = []
+
+
+EvidenceUploadResponse.model_rebuild()
 
 
 class CustodyEventRead(BaseModel):
@@ -118,6 +123,67 @@ def _require_evidence_member(
     return evidence
 
 
+def _record_custody_and_audit(
+    session: Session,
+    *,
+    evidence: EvidenceFile,
+    deduplicated: bool,
+    actor_id: str,
+    case_id: str,
+) -> None:
+    custody_action = "SUBMIT_DUPLICATE_LINK" if deduplicated else "SUBMIT_NEW"
+    custody_details: Dict[str, Any] = {
+        "sha256_hash": evidence.sha256_hash,
+        "file_size": evidence.file_size or 0,
+        "original_filename": evidence.original_filename,
+        "deduplicated": deduplicated,
+        "file_type": evidence.file_type,
+        "kind": evidence.kind,
+        "source_label": evidence.source_label,
+    }
+    append_custody(
+        session,
+        evidence_id=evidence.id,
+        action=custody_action,
+        actor_id=actor_id,
+        details=custody_details,
+        commit=False,
+    )
+    audit(
+        session,
+        actor_id=actor_id,
+        case_id=case_id,
+        action=custody_action,
+        target_type="evidence_file",
+        target_id=evidence.id,
+        details=custody_details,
+        commit=False,
+    )
+
+
+def _to_upload_response(
+    evidence: EvidenceFile,
+    deduplicated: bool,
+    children: Optional[List[EvidenceUploadResponse]] = None,
+) -> EvidenceUploadResponse:
+    return EvidenceUploadResponse(
+        evidence_id=evidence.id,
+        case_id=evidence.case_id,
+        original_filename=evidence.original_filename,
+        stored_path=evidence.stored_path,
+        sha256_hash=evidence.sha256_hash,
+        file_size=evidence.file_size or 0,
+        deduplicated=deduplicated,
+        file_type=evidence.file_type,
+        source_label=evidence.source_label,
+        uploader_id=evidence.uploader_id,
+        parent_evidence_id=evidence.parent_evidence_id,
+        kind=evidence.kind,
+        processing_status=evidence.processing_status,
+        children=children or [],
+    )
+
+
 @router.post(
     "/cases/{case_id}/evidence",
     response_model=EvidenceUploadResponse,
@@ -133,7 +199,7 @@ async def upload_evidence(
     session: Session = Depends(get_session),
 ) -> EvidenceUploadResponse:
     case, user = case_and_user
-    evidence, deduplicated = await ingest_evidence_stream(
+    evidence, deduplicated, children = await ingest_evidence_stream(
         session=session,
         case_id=case.id,
         upload_file=file,
@@ -143,56 +209,43 @@ async def upload_evidence(
         kind=kind,
     )
 
-    custody_action = "SUBMIT_DUPLICATE_LINK" if deduplicated else "SUBMIT_NEW"
-    custody_details: Dict[str, Any] = {
-        "sha256_hash": evidence.sha256_hash,
-        "file_size": evidence.file_size or 0,
-        "original_filename": evidence.original_filename,
-        "deduplicated": deduplicated,
-        "kind": evidence.kind,
-        "source_label": evidence.source_label,
-    }
-    append_custody(
+    _record_custody_and_audit(
         session,
-        evidence_id=evidence.id,
-        action=custody_action,
-        actor_id=user.id,
-        details=custody_details,
-        commit=False,
-    )
-    audit(
-        session,
-        actor_id=user.id,
-        case_id=case.id,
-        action=custody_action,
-        target_type="evidence_file",
-        target_id=evidence.id,
-        details=custody_details,
-        commit=False,
-    )
-    enqueue(
-        session,
-        job_type=JobType.EXTRACT,
-        case_id=case.id,
-        payload={"evidence_id": evidence.id, "file_type": evidence.file_type},
-        commit=False,
-    )
-    session.commit()
-
-    return EvidenceUploadResponse(
-        evidence_id=evidence.id,
-        case_id=evidence.case_id,
-        original_filename=evidence.original_filename,
-        stored_path=evidence.stored_path,
-        sha256_hash=evidence.sha256_hash,
-        file_size=evidence.file_size or 0,
+        evidence=evidence,
         deduplicated=deduplicated,
-        source_label=evidence.source_label,
-        uploader_id=evidence.uploader_id,
-        parent_evidence_id=evidence.parent_evidence_id,
-        kind=evidence.kind,
-        processing_status=evidence.processing_status,
+        actor_id=user.id,
+        case_id=case.id,
     )
+    if evidence.file_type != "zip":
+        enqueue(
+            session,
+            job_type=JobType.EXTRACT,
+            case_id=case.id,
+            payload={"evidence_id": evidence.id, "file_type": evidence.file_type},
+            commit=False,
+        )
+
+    child_responses: List[EvidenceUploadResponse] = []
+    for child_ev, child_dedup in children:
+        _record_custody_and_audit(
+            session,
+            evidence=child_ev,
+            deduplicated=child_dedup,
+            actor_id=user.id,
+            case_id=case.id,
+        )
+        if child_ev.file_type != "zip":
+            enqueue(
+                session,
+                job_type=JobType.EXTRACT,
+                case_id=case.id,
+                payload={"evidence_id": child_ev.id, "file_type": child_ev.file_type},
+                commit=False,
+            )
+        child_responses.append(_to_upload_response(child_ev, child_dedup))
+
+    session.commit()
+    return _to_upload_response(evidence, deduplicated, child_responses)
 
 
 @router.get("/evidence/{evidence_id}/custody", response_model=List[CustodyEventRead])

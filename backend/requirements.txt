@@ -9,3 +9,4 @@ pydantic
 argon2-cffi
 PyJWT
 httpx2
+filetype
