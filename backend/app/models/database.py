@@ -1,5 +1,5 @@
 from sqlmodel import SQLModel, Field, Relationship, Column, JSON
-from sqlalchemy import Enum as SAEnum, UniqueConstraint
+from sqlalchemy import Enum as SAEnum, UniqueConstraint, false as sa_false
 from typing import Optional, List, Dict, Any
 from datetime import datetime, timezone
 from enum import Enum
@@ -15,6 +15,8 @@ class User(SQLModel, table=True):
 
     id: Optional[str] = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
     email: str = Field(index=True, unique=True)
+    officer_id: Optional[str] = Field(default=None, index=True, unique=True)
+    organisation: Optional[str] = None
     password_hash: str
     role: UserRole = Field(
         default=UserRole.VIEWER,
@@ -26,6 +28,15 @@ class User(SQLModel, table=True):
             ),
             nullable=False,
         ),
+    )
+    totp_secret: Optional[str] = None
+    mfa_enabled: bool = Field(
+        default=False,
+        sa_column_kwargs={"server_default": sa_false()},
+    )
+    is_demo: bool = Field(
+        default=False,
+        sa_column_kwargs={"server_default": sa_false()},
     )
     active: bool = Field(default=True)
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
