@@ -1,5 +1,5 @@
 from sqlmodel import SQLModel, Field, Relationship, Column, JSON
-from sqlalchemy import Enum as SAEnum, UniqueConstraint, false as sa_false
+from sqlalchemy import Enum as SAEnum, Index, UniqueConstraint, false as sa_false
 from typing import Optional, List, Dict, Any
 from datetime import datetime, timezone
 from enum import Enum
@@ -161,6 +161,9 @@ class EvidenceFile(SQLModel, table=True):
 
 class CustodyEvent(SQLModel, table=True):
     __tablename__ = "custody_events"
+    __table_args__ = (
+        UniqueConstraint("evidence_id", "seq", name="uq_custody_event_evidence_seq"),
+    )
 
     id: Optional[str] = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
     evidence_id: str = Field(foreign_key="evidence_files.id", index=True)
@@ -231,6 +234,10 @@ class Artifact(SQLModel, table=True):
 
 class Message(SQLModel, table=True):
     __tablename__ = "messages"
+    __table_args__ = (
+        Index("ix_messages_case_evidence", "case_id", "evidence_file_id"),
+        Index("ix_messages_case_timestamp", "case_id", "timestamp"),
+    )
 
     id: Optional[str] = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
     case_id: str = Field(foreign_key="cases.id", index=True)
@@ -250,6 +257,9 @@ class Message(SQLModel, table=True):
 
 class Entity(SQLModel, table=True):
     __tablename__ = "entities"
+    __table_args__ = (
+        Index("ix_entities_case_first_seen", "case_id", "first_seen_at"),
+    )
 
     id: Optional[str] = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
     case_id: str = Field(foreign_key="cases.id", index=True)
@@ -259,9 +269,25 @@ class Entity(SQLModel, table=True):
     normalized_value: Optional[str] = None                     # cleaned version
     confidence: Optional[float] = None
     first_seen_at: Optional[datetime] = None
+    # Legacy JSON array kept synchronized for transition compatibility; entity_messages is authoritative.
     source_message_ids: Optional[List[str]] = Field(default=None, sa_column=Column(JSON))
 
     case: Optional[Case] = Relationship(back_populates="entities")
+
+
+class EntityMessage(SQLModel, table=True):
+    """Normalized join table linking entities to source messages within the same case."""
+    __tablename__ = "entity_messages"
+    __table_args__ = (
+        UniqueConstraint("entity_id", "message_id", name="uq_entity_message_entity_msg"),
+        Index("ix_entity_messages_case_message", "case_id", "message_id"),
+    )
+
+    id: Optional[str] = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
+    case_id: str = Field(foreign_key="cases.id", ondelete="CASCADE")
+    entity_id: str = Field(foreign_key="entities.id", ondelete="CASCADE")
+    message_id: str = Field(foreign_key="messages.id", ondelete="CASCADE", index=True)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class EntityLink(SQLModel, table=True):
     """Knowledge Graph edges"""
@@ -278,31 +304,153 @@ class EntityLink(SQLModel, table=True):
 
 class Indicator(SQLModel, table=True):
     __tablename__ = "indicators"
+    __table_args__ = (
+        UniqueConstraint("case_id", "dedup_key", name="uq_indicator_case_dedup"),
+        Index("ix_indicators_case_review_priority", "case_id", "review_status", "priority"),
+        Index("ix_indicators_case_evidence", "case_id", "evidence_file_id"),
+    )
 
     id: Optional[str] = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
     case_id: str = Field(foreign_key="cases.id", index=True)
-    
-    indicator_type: str                                        # asked_age, secrecy_request, photo_request, platform_migration, emotional_manipulation...
+    evidence_file_id: Optional[str] = Field(
+        default=None, foreign_key="evidence_files.id", ondelete="SET NULL"
+    )
+
+    indicator_type: str                                        # secrecy_request, intimate_photo_request, platform_migration...
     description: Optional[str] = None
-    confidence: float
-    evidence_message_ids: List[str] = Field(sa_column=Column(JSON))
-    detected_at: datetime = Field(default_factory=datetime.utcnow)
+    # Uncalibrated heuristic rule strength (not a statistical probability).
+    detection_strength: float = Field(default=0.0)
+    strength_band: str = Field(default="low", sa_column_kwargs={"server_default": "low"})
+    evidence_completeness: float = Field(
+        default=0.0, sa_column_kwargs={"server_default": "0.0"}
+    )
+    priority: PriorityLevel = Field(
+        default=PriorityLevel.LOW,
+        sa_column=Column(
+            SAEnum(
+                PriorityLevel,
+                values_callable=lambda enum_cls: [member.value for member in enum_cls],
+                name="prioritylevel",
+            ),
+            nullable=False,
+            server_default=PriorityLevel.LOW.value,
+        ),
+    )
+    priority_overridden: bool = Field(
+        default=False, sa_column_kwargs={"server_default": sa_false()}
+    )
+    detector_type: str = Field(default="rule", sa_column_kwargs={"server_default": "rule"})
+    detector_meta: Dict[str, Any] = Field(
+        default_factory=dict,
+        sa_column=Column(JSON, nullable=False, server_default="{}"),
+    )
+    # Summary/transition JSON list; indicator_messages (and evidence_snapshot when stale) are authoritative.
+    evidence_message_ids: Optional[List[str]] = Field(default=None, sa_column=Column(JSON))
+    dedup_key: str
+    review_status: str = Field(
+        default="pending", sa_column_kwargs={"server_default": "pending"}
+    )
+    reviewed_by: Optional[str] = Field(
+        default=None, foreign_key="users.id", ondelete="SET NULL"
+    )
+    reviewed_at: Optional[datetime] = None
+    evidence_stale: bool = Field(
+        default=False, sa_column_kwargs={"server_default": sa_false()}
+    )
+    evidence_stale_at: Optional[datetime] = None
+    evidence_snapshot: Optional[Dict[str, Any]] = Field(
+        default=None, sa_column=Column(JSON)
+    )
+    supersedes_indicator_id: Optional[str] = Field(
+        default=None, foreign_key="indicators.id", ondelete="SET NULL"
+    )
+    detected_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     model_version: Optional[str] = None
 
     case: Optional[Case] = Relationship(back_populates="indicators")
 
+
+class IndicatorMessage(SQLModel, table=True):
+    """Normalized join table linking indicators to supporting messages within the same case."""
+
+    __tablename__ = "indicator_messages"
+    __table_args__ = (
+        UniqueConstraint("indicator_id", "message_id", name="uq_indicator_message_ind_msg"),
+        Index("ix_indicator_messages_case_message", "case_id", "message_id"),
+    )
+
+    id: Optional[str] = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
+    case_id: str = Field(foreign_key="cases.id", ondelete="CASCADE")
+    indicator_id: str = Field(foreign_key="indicators.id", ondelete="CASCADE")
+    message_id: str = Field(foreign_key="messages.id", ondelete="CASCADE", index=True)
+    role: str = Field(default="primary", sa_column_kwargs={"server_default": "primary"})
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+class FindingReview(SQLModel, table=True):
+    """Append-only audit trail of investigator review actions and priority overrides."""
+
+    __tablename__ = "finding_reviews"
+    __table_args__ = (
+        Index("ix_finding_reviews_indicator_created", "indicator_id", "created_at"),
+        Index("ix_finding_reviews_case_created", "case_id", "created_at"),
+    )
+
+    id: Optional[str] = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
+    case_id: str = Field(foreign_key="cases.id", ondelete="RESTRICT")
+    indicator_id: str = Field(foreign_key="indicators.id", ondelete="RESTRICT")
+    reviewer_id: str = Field(foreign_key="users.id", ondelete="RESTRICT")
+    previous_status: str
+    new_status: str
+    previous_priority: PriorityLevel = Field(
+        sa_column=Column(
+            SAEnum(
+                PriorityLevel,
+                values_callable=lambda enum_cls: [member.value for member in enum_cls],
+                name="prioritylevel",
+            ),
+            nullable=False,
+        )
+    )
+    new_priority: PriorityLevel = Field(
+        sa_column=Column(
+            SAEnum(
+                PriorityLevel,
+                values_callable=lambda enum_cls: [member.value for member in enum_cls],
+                name="prioritylevel",
+            ),
+            nullable=False,
+        )
+    )
+    notes: Optional[str] = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
 class TimelineEvent(SQLModel, table=True):
     __tablename__ = "timeline_events"
+    __table_args__ = (
+        UniqueConstraint("case_id", "dedup_key", name="uq_timeline_event_case_dedup"),
+        Index("ix_timeline_events_case_time", "case_id", "event_time"),
+    )
 
     id: Optional[str] = Field(default_factory=lambda: str(uuid.uuid4()), primary_key=True)
     case_id: str = Field(foreign_key="cases.id", index=True)
-    
+    evidence_file_id: Optional[str] = Field(
+        default=None, foreign_key="evidence_files.id", ondelete="SET NULL"
+    )
+    source_indicator_id: Optional[str] = Field(
+        default=None, foreign_key="indicators.id", ondelete="SET NULL"
+    )
+
     event_time: datetime
-    event_type: str                                            # first_contact, age_inquiry, secrecy_request, photo_request, meeting_planned...
+    event_type: str                                            # indicator:secrecy_request, ...
     description: str
     related_message_ids: Optional[List[str]] = Field(default=None, sa_column=Column(JSON))
     related_entity_ids: Optional[List[str]] = Field(default=None, sa_column=Column(JSON))
     importance: int = Field(default=1)                         # 1–5
+    dedup_key: Optional[str] = None
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
     case: Optional[Case] = Relationship(back_populates="timeline_events")
 

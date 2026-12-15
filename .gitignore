@@ -32,5 +32,8 @@ data/*
 /backend/data/*
 !/backend/data/.gitkeep
 
+# Pilot synthetic dataset & human annotation workspaces (kept separate from repo commits)
+/ml/data/pilot/
+
 # Frontend build metadata
 /frontend/tsconfig.tsbuildinfo

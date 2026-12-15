@@ -3,14 +3,15 @@ import signal
 import time
 from pathlib import Path
 from typing import Callable, Dict, Optional
-from app.services.analysis import extract_case_entities
 from sqlmodel import Session
 
 from app.core.database import engine
 from app.models.database import Case, EvidenceFile, Job, JobStatus, JobType
+from app.services.analysis import extract_case_entities
 from app.services.custody import append_custody
 from app.services.extract.audio import AUDIO_EXTENSIONS, extract_audio_file
 from app.services.extract.whatsapp import extract_whatsapp_file
+from app.services.intelligence import analyze_case_intelligence
 from app.services.jobs import (
     EXTRACTION_STATUS_MAP,
     MAX_ATTEMPTS,
@@ -36,17 +37,52 @@ class TerminalExtractStatus(Exception):
 def handle_extract(session: Session, job: Job) -> None:
     """Extract structured artifacts from an uploaded EvidenceFile."""
     evidence_id = (job.payload or {}).get("evidence_id")
-    if not evidence_id:
-        return
+    if not isinstance(evidence_id, str) or not evidence_id.strip():
+        logger.warning("EXTRACT failed: missing evidence_id job=%s", job.id)
+        raise TerminalExtractStatus(
+            "missing_evidence",
+            f"EXTRACT job missing valid evidence_id (job={job.id})",
+        )
+    evidence_id = evidence_id.strip()
 
     evidence = session.get(EvidenceFile, evidence_id)
     if evidence is None:
-        logger.info("Skipping EXTRACT for missing evidence_id=%s job=%s", evidence_id, job.id)
-        return
+        logger.warning("EXTRACT failed: missing evidence_id=%s job=%s", evidence_id, job.id)
+        raise TerminalExtractStatus(
+            "missing_evidence",
+            f"EvidenceFile not found for evidence_id={evidence_id}",
+        )
+
+    if not job.case_id or evidence.case_id != job.case_id:
+        logger.warning(
+            "EXTRACT failed: case mismatch job_case=%s evidence_case=%s evidence=%s",
+            job.case_id,
+            evidence.case_id,
+            evidence.id,
+        )
+        raise TerminalExtractStatus(
+            "invalid_evidence",
+            f"EvidenceFile case mismatch for evidence_id={evidence.id}",
+        )
 
     case = session.get(Case, evidence.case_id)
     if case is None:
-        raise ValueError(f"Missing case for evidence_id={evidence_id}")
+        raise TerminalExtractStatus(
+            "invalid_evidence",
+            f"Missing case for evidence_id={evidence.id}",
+        )
+
+    stored_path = Path(evidence.stored_path) if evidence.stored_path else None
+    if stored_path is None or not stored_path.is_file():
+        logger.warning(
+            "EXTRACT failed: missing stored file evidence=%s job=%s",
+            evidence.id,
+            job.id,
+        )
+        raise TerminalExtractStatus(
+            "missing_evidence_file",
+            f"Stored evidence file not found on disk for evidence_id={evidence.id}",
+        )
 
     evidence.processing_status = "processing"
     session.add(evidence)
@@ -62,7 +98,7 @@ def handle_extract(session: Session, job: Job) -> None:
                 session,
                 case_id=case.id,
                 evidence_file_id=evidence.id,
-                file_path=Path(evidence.stored_path),
+                file_path=stored_path,
                 date_order=date_order,
                 tz_name=tz_name,
             )
@@ -88,7 +124,7 @@ def handle_extract(session: Session, job: Job) -> None:
             session,
             case_id=case.id,
             evidence_file_id=evidence.id,
-            file_path=Path(evidence.stored_path),
+            file_path=stored_path,
             file_type=evidence.file_type,
             audio_max_sec=audio_max_sec,
         )
@@ -125,6 +161,11 @@ def handle_extract(session: Session, job: Job) -> None:
             evidence.id,
             case.id,
         )
+    else:
+        raise TerminalExtractStatus(
+            "unsupported_file_type",
+            f"No extractor available for file_type={evidence.file_type}",
+        )
 
     evidence.processing_status = final_status
     job.result_status = final_status
@@ -134,20 +175,40 @@ def handle_extract(session: Session, job: Job) -> None:
 
 
 def handle_analyze_case(session: Session, job: Job) -> None:
-    """Run deterministic entity extraction for a case."""
+    """Run deterministic entity extraction and behavioral intelligence for a case."""
     if not job.case_id:
         raise ValueError(f"ANALYZE_CASE job has no case_id: {job.id}")
 
     entity_count = extract_case_entities(session, job.case_id)
+    session.commit()
 
-    job.result_status = "completed" if entity_count else "no_entities"
+    payload = job.payload or {}
+    raw_ev_id = payload.get("evidence_id")
+    target_evidence_id = (
+        raw_ev_id.strip() if isinstance(raw_ev_id, str) and raw_ev_id.strip() else None
+    )
+
+    stats = analyze_case_intelligence(
+        session,
+        job.case_id,
+        evidence_id=target_evidence_id,
+        commit_per_evidence=True,
+    )
+
+    job.result_status = (
+        "no_entities"
+        if (entity_count == 0 and stats["findings_total"] == 0)
+        else "completed"
+    )
     session.add(job)
 
     logger.info(
-        "Completed case analysis job=%s case=%s entities=%s",
+        "Completed case analysis job=%s case=%s entities=%s evidence_units=%s findings=%s",
         job.id,
         job.case_id,
         entity_count,
+        stats["evidence_units"],
+        stats["findings_total"],
     )
 
 
@@ -203,9 +264,9 @@ def run_once(
         return complete_job(session, job)
     except TerminalExtractStatus as term_exc:
         evidence_id = (job.payload or {}).get("evidence_id")
-        if evidence_id:
-            evidence = session.get(EvidenceFile, evidence_id)
-            if evidence is not None:
+        if isinstance(evidence_id, str) and evidence_id.strip():
+            evidence = session.get(EvidenceFile, evidence_id.strip())
+            if evidence is not None and bool(job.case_id) and evidence.case_id == job.case_id:
                 evidence.processing_status = term_exc.status_code
                 session.add(evidence)
         mapped = EXTRACTION_STATUS_MAP.get(term_exc.status_code, {})
@@ -236,7 +297,26 @@ def run_once(
             refreshed.attempts,
             type(exc).__name__,
         )
-        return fail_job(session, refreshed, error_summary, max_attempts=max_attempts)
+        failed = fail_job(session, refreshed, error_summary, max_attempts=max_attempts)
+        if (
+            failed.status == JobStatus.FAILED
+            and failed.type == JobType.EXTRACT.value
+        ):
+            evidence_id = (failed.payload or {}).get("evidence_id")
+            if isinstance(evidence_id, str) and evidence_id.strip():
+                evidence = session.get(EvidenceFile, evidence_id.strip())
+                if (
+                    evidence is not None
+                    and bool(failed.case_id)
+                    and evidence.case_id == failed.case_id
+                ):
+                    evidence.processing_status = "failed"
+                    failed.result_status = "failed"
+                    session.add(evidence)
+                    session.add(failed)
+                    session.commit()
+                    session.refresh(failed)
+        return failed
 
 
 def run_loop(

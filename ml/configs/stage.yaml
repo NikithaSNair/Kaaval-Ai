@@ -1,0 +1,118 @@
+# KAAVAL-AI D5 Message-Level Multi-Label Stage Classification Configuration
+# Investigator decision-support pipeline only; predictions are not proof of grooming.
+# No synthetic grooming content, no auto-translation, and no invented Manglish lexicon.
+
+schema_version: "1.0"
+
+model:
+  # Primary comparison candidates:
+  #   - "google/muril-base-cased"
+  #   - "FacebookAI/xlm-roberta-base"
+  # Additional backbones (e.g., IndicBERT, mBERT) can be set here via configuration.
+  pretrained_name: "google/muril-base-cased"
+  comparison_candidates:
+    - "google/muril-base-cased"
+    - "FacebookAI/xlm-roberta-base"
+  architecture: "sequence_classification"
+  max_seq_length: 256
+  dropout: 0.1
+
+stages:
+  - "trust"
+  - "isolation"
+  - "secrecy"
+  - "sexualization"
+  - "coercion"
+
+data:
+  export_dir: "data/exported"
+  train_filename: "train.jsonl"
+  dev_filename: "dev.jsonl"
+  test_filename: "test.jsonl"
+  language_metadata_filename: null
+  exclude_system_messages: true
+  context_before: 0
+  context_after: 0
+  target_speaker_token: "[A]"
+  other_speaker_token: "[B]"
+
+split_policy:
+  # Matches D2 ml/data/config.json split configuration.
+  train_ratio: 0.70
+  dev_ratio: 0.15
+  test_ratio: 0.15
+  split_seed: 42
+  enforce_d2_leakage_check: true
+
+preprocessing:
+  input_mode: "original"
+  unicode_form: "NFC"
+  normalize_whitespace: true
+  preserve_line_boundaries: true
+  lowercase_ascii: false
+  reduce_repeated_chars: false
+  max_char_repetition: 3
+  reduce_repeated_words: false
+  max_word_repetition: 2
+  manglish_variant_map: {}
+  manglish_case_sensitive: false
+  combined_separator: " [SEP_NORM] "
+
+augmentation_experiments:
+  machine_translation:
+    enabled: false
+    require_human_review: true
+    train_partition_only: true
+  domain_adaptive_mlm:
+    enabled: false
+    is_labeled_task_augmentation: false
+    train_partition_only: true
+  few_shot:
+    enabled: false
+    allowed_exemplar_partition: "train"
+    k_shots: 0
+    is_training_augmentation: false
+
+training:
+  random_seed: 42
+  seeds:
+    - 42
+    - 13
+    - 2026
+  num_train_epochs: 8
+  per_device_train_batch_size: 8
+  per_device_eval_batch_size: 16
+  learning_rate: 2.0e-5
+  weight_decay: 0.01
+  warmup_ratio: 0.1
+  logging_steps: 25
+  save_total_limit: 2
+  early_stopping_patience: 2
+  early_stopping_threshold: 0.001
+  metric_for_best_model: "eval_macro_f1"
+  greater_is_better: true
+  fp16: false
+
+evaluation:
+  n_bootstrap: 1000
+  ece_bins: 10
+  language_forms:
+    - "MANGLISH"
+    - "ML_SCRIPT"
+    - "MIXED_EN_ML"
+    - "EN"
+
+threshold_tuning:
+  tune_on_partition: "dev"
+  default_threshold: 0.5
+  grid_min: 0.05
+  grid_max: 0.95
+  grid_step: 0.05
+
+outputs:
+  model_dir: "models/stage_muril"
+  checkpoint_dir: "models/stage_muril_checkpoints"
+  metrics_path: "models/stage_muril/metrics.json"
+  config_snapshot_path: "models/stage_muril/training_config.json"
+  model_card_path: "models/stage_muril/model_card.md"
+  results_dir: "ml/results"

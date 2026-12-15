@@ -1,0 +1,59 @@
+# KAAVAL-AI D4 Language Identification (LID) Configuration
+# Strictly no synthetic datasets or fabricated text included.
+
+schema_version: "1.0"
+random_seed: 42
+
+model:
+  pretrained_name: "google/muril-base-cased"
+  max_seq_length: 128
+
+labels:
+  names:
+    - "EN"
+    - "MANGLISH"
+    - "ML_SCRIPT"
+    - "OTHER"
+    - "PUNCT"
+  label_to_id:
+    EN: 0
+    MANGLISH: 1
+    ML_SCRIPT: 2
+    OTHER: 3
+    PUNCT: 4
+  ignore_index: -100
+  # "first_subtoken_only": label only the first sub-token of each word and mask continuations with -100.
+  # Alternative: "all_subtokens".
+  subtoken_alignment_policy: "first_subtoken_only"
+
+data:
+  train_path: "data/lid/train.jsonl"
+  dev_path: "data/lid/dev.jsonl"
+  test_path: "data/lid/test.jsonl"
+
+training:
+  num_train_epochs: 10
+  per_device_train_batch_size: 16
+  per_device_eval_batch_size: 32
+  learning_rate: 3.0e-5
+  weight_decay: 0.01
+  warmup_ratio: 0.1
+  logging_steps: 50
+  save_total_limit: 2
+  early_stopping_patience: 3
+  early_stopping_threshold: 0.001
+  metric_for_best_model: "macro_f1"
+  greater_is_better: true
+  fp16: false
+
+outputs:
+  model_dir: "models/lid_muril"
+  metrics_path: "metrics.json"
+  trainer_checkpoint_dir: "models/lid_muril_checkpoints"
+
+naive_bayes:
+  char_ngram_min: 2
+  char_ngram_max: 5
+  alpha: 1.0
+  lowercase: true
+  include_word_boundaries: true

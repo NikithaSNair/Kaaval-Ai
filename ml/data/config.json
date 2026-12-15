@@ -1,0 +1,136 @@
+{
+  "schema_version": "1.0",
+  "random_seed": 42,
+
+  "approved_stages": [
+    "trust",
+    "isolation",
+    "secrecy",
+    "sexualization",
+    "coercion"
+  ],
+
+  "approved_labels": [
+    "present",
+    "absent",
+    "unknown",
+    "not_applicable"
+  ],
+
+  "unknown_reasons": [
+    "ambiguous_context",
+    "insufficient_history",
+    "incomplete_export",
+    "non_target_speaker_ambiguity",
+    "language_translation_uncertain",
+    "other"
+  ],
+
+  "annotation_policy": {
+    "one_target_actor_per_conversation": true,
+    "require_full_stage_coverage": true,
+    "target_actor_labels": [
+      "present",
+      "absent",
+      "unknown"
+    ],
+    "non_target_actor_labels": [
+      "not_applicable"
+    ],
+    "system_messages_excluded": true,
+    "minimum_annotators": {
+      "train": 1,
+      "dev": 2,
+      "test": 2
+    },
+    "double_annotated_splits": [
+      "dev",
+      "test"
+    ],
+    "require_third_party_adjudication": true,
+    "expert_verified_substitutes_double_annotation": false
+  },
+
+  "annotation_provenance": {
+    "human_only": true,
+    "allowed_sources": [
+      "human_annotator",
+      "independent_human_annotator",
+      "qualified_human_expert"
+    ],
+    "rejected_sources": [
+      "llm",
+      "model_generated",
+      "pseudo_label",
+      "weak_supervision",
+      "rule_engine",
+      "heuristic"
+    ]
+  },
+
+  "split": {
+    "ratios": {
+      "train": 0.70,
+      "dev": 0.15,
+      "test": 0.15
+    },
+    "group_by": [
+      "template_family",
+      "effective_root_id"
+    ],
+    "keep_groups_intact": true,
+    "all_partitions_non_empty": true
+  },
+
+  "windowing": {
+    "window_size": 10,
+    "stride": 5,
+    "exclude_system_messages": true
+  },
+
+  "provenance": {
+    "hash_algorithm": "sha256",
+    "text_encoding": "utf-8",
+    "hash_convention": "sha256(content.encode('utf-8')).hexdigest()",
+    "original_evidence_hash_field": "original_evidence_sha256",
+    "tool_computed_hash_field": "dataset_text_sha256",
+    "character_offsets_optional": true,
+    "fabricate_offsets": false
+  },
+
+  "leakage": {
+    "exact_message_error_min_chars": 20,
+    "short_exact_message_severity": "warning",
+    "shared_original_evidence_severity": "warning",
+    "strict_original_evidence_isolation": false,
+    "near_duplicate_min_tokens": 5,
+    "near_duplicate_ngram_size": 3,
+    "near_duplicate_jaccard_threshold": 0.85,
+    "near_duplicate_sequence_threshold": 0.85,
+    "near_duplicate_severity": "warning",
+    "exclude_system_messages": true
+  },
+
+  "kappa": {
+    "min_samples": 10,
+    "advisory_only": true,
+    "views": [
+      "three_class",
+      "resolved_binary"
+    ],
+    "exclude_non_target_not_applicable": true,
+    "exclude_system_messages": true,
+    "exclude_adjudications_and_expert_reviews": true
+  },
+
+  "export": {
+    "allow_real_evidence_export": false,
+    "require_explicit_authorization": true,
+    "default_overwrite_policy": "fail",
+    "allowed_overwrite_policies": [
+      "fail"
+    ],
+    "canonical_encoding": "utf-8",
+    "manifest_filename": "manifest.json"
+  }
+}

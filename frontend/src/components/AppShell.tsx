@@ -2,8 +2,14 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { api } from "@/lib/api";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
+import { api, ApiError } from "@/lib/api";
 import { clearToken, getSessionClaims, getToken, isTokenValid } from "@/lib/auth";
 import { logoutSession } from "@/lib/authService";
 import type { UserProfile, UserRole } from "@/lib/types";
@@ -11,6 +17,8 @@ import type { UserProfile, UserRole } from "@/lib/types";
 interface AppShellProps {
   children: React.ReactNode;
 }
+
+const AuthContext = createContext<UserProfile | null>(null);
 
 const ROLE_BADGE_STYLE: Record<UserRole, string> = {
   admin: "bg-purple-100 text-purple-800 border-purple-200",
@@ -23,6 +31,14 @@ export function AppShell({ children }: AppShellProps) {
   const pathname = usePathname();
   const [user, setUser] = useState<UserProfile | null>(null);
   const [checking, setChecking] = useState(true);
+  const [sessionError, setSessionError] = useState<string | null>(null);
+  const [verifyAttempt, setVerifyAttempt] = useState(0);
+
+  const retryVerification = useCallback(() => {
+    setSessionError(null);
+    setChecking(true);
+    setVerifyAttempt((n) => n + 1);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -35,33 +51,41 @@ export function AppShell({ children }: AppShellProps) {
         return;
       }
 
-      const claims = getSessionClaims();
       try {
         const profile = await api<UserProfile>("/api/v1/auth/me");
         if (!cancelled) {
           setUser(profile);
+          setSessionError(null);
           setChecking(false);
         }
-      } catch {
-        if (!cancelled && claims) {
-          // If backend returned 401, api() already redirects to /login.
-          setChecking(false);
+      } catch (err) {
+        if (cancelled) return;
+        if (err instanceof ApiError && err.status === 401) {
+          clearToken();
+          router.replace("/login");
+          return;
         }
+        const message =
+          err instanceof ApiError
+            ? err.message
+            : "Unable to verify session with server. Check connectivity and try again.";
+        setSessionError(message);
+        setChecking(false);
       }
     }
 
-    verifySession();
+    void verifySession();
     return () => {
       cancelled = true;
     };
-  }, [router]);
+  }, [router, verifyAttempt]);
 
   async function handleSignOut() {
     await logoutSession();
     router.replace("/login");
   }
 
-  if (checking || !user) {
+  if (checking) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50">
         <p className="text-sm font-medium text-slate-600">Verifying session...</p>
@@ -69,10 +93,45 @@ export function AppShell({ children }: AppShellProps) {
     );
   }
 
+  if (sessionError || !user) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+        <div
+          role="alert"
+          className="w-full max-w-md rounded-xl border border-rose-200 bg-white p-6 shadow-xs"
+        >
+          <h1 className="text-base font-semibold text-slate-900">
+            Session verification failed
+          </h1>
+          <p className="mt-2 text-sm text-rose-700">
+            {sessionError || "Unable to verify authenticated session."}
+          </p>
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={retryVerification}
+              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
+            >
+              Retry
+            </button>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+            >
+              Sign out
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const canWrite = user.role === "admin" || user.role === "investigator";
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <AuthContext.Provider value={user}>
+      <div className="min-h-screen bg-slate-50">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
           <div className="flex items-center gap-6">
@@ -142,11 +201,18 @@ export function AppShell({ children }: AppShellProps) {
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">{children}</main>
-    </div>
+      </div>
+    </AuthContext.Provider>
   );
 }
 
+export function useCurrentUser(): UserProfile | null {
+  return useContext(AuthContext);
+}
+
 export function useCurrentRole(): UserRole | null {
+  const ctxUser = useContext(AuthContext);
+  if (ctxUser?.role) return ctxUser.role;
   const claims = getSessionClaims();
   return claims?.role ?? null;
 }

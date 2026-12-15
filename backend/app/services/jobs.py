@@ -36,6 +36,41 @@ EXTRACTION_STATUS_MAP: Dict[str, Dict[str, str]] = {
         "label": "Audio exceeds audioMaxSec limit",
         "severity": "error",
     },
+    "missing_evidence": {
+        "code": "missing_evidence",
+        "job_status": JobStatus.FAILED.value,
+        "evidence_status": "missing_evidence",
+        "label": "Referenced evidence missing",
+        "severity": "error",
+    },
+    "missing_evidence_file": {
+        "code": "missing_evidence_file",
+        "job_status": JobStatus.FAILED.value,
+        "evidence_status": "missing_evidence_file",
+        "label": "Stored evidence file missing",
+        "severity": "error",
+    },
+    "invalid_evidence": {
+        "code": "invalid_evidence",
+        "job_status": JobStatus.FAILED.value,
+        "evidence_status": "invalid_evidence",
+        "label": "Invalid evidence reference",
+        "severity": "error",
+    },
+    "unsupported_file_type": {
+        "code": "unsupported_file_type",
+        "job_status": JobStatus.FAILED.value,
+        "evidence_status": "unsupported_file_type",
+        "label": "No extractor available for file type",
+        "severity": "error",
+    },
+    "failed": {
+        "code": "failed",
+        "job_status": JobStatus.FAILED.value,
+        "evidence_status": "failed",
+        "label": "Extraction failed",
+        "severity": "error",
+    },
 }
 
 

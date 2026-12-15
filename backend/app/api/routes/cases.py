@@ -1,8 +1,11 @@
+import time
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlmodel import Session, select
 
 from app.core.database import get_session
@@ -95,8 +98,33 @@ def _to_job_read(session: Session, job: Job) -> JobRead:
     )
 
 
+_MAX_CASE_CREATE_RETRIES = 5
+
+
+def _is_case_number_conflict(exc: IntegrityError) -> bool:
+    """Return True only when IntegrityError is caused by Case.case_number uniqueness."""
+    orig = getattr(exc, "orig", None)
+    diag = getattr(orig, "diag", None)
+    constraint_name = getattr(diag, "constraint_name", None)
+    if constraint_name in {"ix_cases_case_number", "cases_case_number_key"}:
+        return True
+    msg = str(orig or exc).lower()
+    if "ix_cases_case_number" in msg or "cases_case_number_key" in msg:
+        return True
+    if "unique constraint failed" in msg and "cases.case_number" in msg:
+        return True
+    if "duplicate key value violates unique constraint" in msg and "case_number" in msg:
+        return True
+    return False
+
+
 def _next_case_number(session: Session) -> str:
     year = datetime.now(timezone.utc).year
+    bind = session.get_bind()
+    if bind is not None and bind.dialect.name == "postgresql":
+        lock_key = 0x4B4141560000 + year
+        session.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": lock_key})
+
     prefix = f"KAAVAL-{year}-"
     existing = session.exec(
         select(Case.case_number).where(Case.case_number.like(f"{prefix}%"))
@@ -141,28 +169,47 @@ def create_case(
     user: User = Depends(require_role(UserRole.ADMIN, UserRole.INVESTIGATOR)),
     session: Session = Depends(get_session),
 ) -> CaseRead:
+    user_id = user.id
+    user_role = user.role
     merged_settings = {**default_case_settings(), **payload.settings.model_dump()}
-    case = Case(
-        case_number=_next_case_number(session),
-        title=payload.title,
-        description=payload.description,
-        data_class=payload.data_class,
-        tz=payload.tz,
-        settings=merged_settings,
-        created_by=user.id,
-    )
-    session.add(case)
-    session.flush()
 
-    member = CaseMember(
-        case_id=case.id,
-        user_id=user.id,
-        role=user.role,
+    for attempt in range(_MAX_CASE_CREATE_RETRIES):
+        case = Case(
+            case_number=_next_case_number(session),
+            title=payload.title,
+            description=payload.description,
+            data_class=payload.data_class,
+            tz=payload.tz,
+            settings=merged_settings,
+            created_by=user_id,
+        )
+        try:
+            session.add(case)
+            session.flush()
+
+            member = CaseMember(
+                case_id=case.id,
+                user_id=user_id,
+                role=user_role,
+            )
+            session.add(member)
+            session.commit()
+            session.refresh(case)
+            return CaseRead.model_validate(case)
+        except IntegrityError as exc:
+            session.rollback()
+            if not _is_case_number_conflict(exc):
+                raise
+        except OperationalError as exc:
+            session.rollback()
+            if "locked" not in str(exc).lower() or attempt >= _MAX_CASE_CREATE_RETRIES - 1:
+                raise
+            time.sleep(0.02 * (attempt + 1))
+
+    raise HTTPException(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        detail="Unable to allocate unique case number; please retry.",
     )
-    session.add(member)
-    session.commit()
-    session.refresh(case)
-    return CaseRead.model_validate(case)
 
 
 @router.get("/", response_model=List[CaseRead])

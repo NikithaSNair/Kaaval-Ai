@@ -14,9 +14,9 @@ from sqlmodel import Session, SQLModel, create_engine, select
 
 from app.core.config import settings
 from app.core.database import get_session
-from app.core.security import hash_password
+from app.core.security import generate_totp_code, generate_totp_secret, hash_password
 from app.main import app
-from app.models.database import EvidenceFile, User, UserRole
+from app.models.database import CaseMember, EvidenceFile, User, UserRole
 
 
 class UploadTests(unittest.TestCase):
@@ -44,9 +44,36 @@ class UploadTests(unittest.TestCase):
                 role=UserRole.INVESTIGATOR,
                 active=True,
             )
+            self.other_investigator = User(
+                email="other.inv@example.org",
+                password_hash=hash_password("other-inv-pass"),
+                role=UserRole.INVESTIGATOR,
+                active=True,
+            )
+            self.viewer_user = User(
+                email="viewer.upload@example.org",
+                password_hash=hash_password("viewer-upload-pass"),
+                role=UserRole.VIEWER,
+                active=True,
+            )
+            self.admin_secret = generate_totp_secret()
+            self.admin_nonmember = User(
+                email="admin.upload@example.org",
+                password_hash=hash_password("admin-upload-pass"),
+                role=UserRole.ADMIN,
+                totp_secret=self.admin_secret,
+                mfa_enabled=True,
+                active=True,
+            )
             session.add(self.investigator)
+            session.add(self.other_investigator)
+            session.add(self.viewer_user)
+            session.add(self.admin_nonmember)
             session.commit()
             session.refresh(self.investigator)
+            session.refresh(self.other_investigator)
+            session.refresh(self.viewer_user)
+            session.refresh(self.admin_nonmember)
 
         self.client = TestClient(app)
         login_resp = self.client.post(
@@ -166,6 +193,28 @@ class UploadTests(unittest.TestCase):
         stored_path = Path(body["stored_path"]).resolve()
         self.assertEqual(stored_path, expected_path)
 
+    def _auth_headers(
+        self, email: str, password: str, totp_secret: str | None = None
+    ) -> dict[str, str]:
+        resp = self.client.post(
+            "/api/v1/auth/login",
+            json={"email": email, "password": password},
+        )
+        self.assertEqual(resp.status_code, 200)
+        body = resp.json()
+        if body.get("mfa_required"):
+            self.assertIsNotNone(totp_secret)
+            mfa_resp = self.client.post(
+                "/api/v1/auth/mfa/verify",
+                json={
+                    "challenge_token": body["challenge_token"],
+                    "otp": generate_totp_code(totp_secret),
+                },
+            )
+            self.assertEqual(mfa_resp.status_code, 200)
+            return {"Authorization": f"Bearer {mfa_resp.json()['access_token']}"}
+        return {"Authorization": f"Bearer {body['access_token']}"}
+
     def test_upload_missing_case_404(self) -> None:
         resp = self.client.post(
             "/api/v1/cases/nonexistent-case-id/evidence",
@@ -173,6 +222,70 @@ class UploadTests(unittest.TestCase):
             headers=self.headers,
         )
         self.assertEqual(resp.status_code, 404)
+
+    def test_cross_user_and_role_evidence_authorization(self) -> None:
+        # Unauthenticated requests rejected
+        self.assertEqual(
+            self.client.post(
+                f"/api/v1/cases/{self.case_id}/evidence",
+                files={"file": ("unauth.txt", b"MSG_TRUST_05", "text/plain")},
+            ).status_code,
+            401,
+        )
+        self.assertEqual(
+            self.client.get(f"/api/v1/cases/{self.case_id}/evidence").status_code,
+            401,
+        )
+
+        # Non-member investigator and non-member admin denied upload & read
+        for email, pw, secret in (
+            ("other.inv@example.org", "other-inv-pass", None),
+            ("admin.upload@example.org", "admin-upload-pass", self.admin_secret),
+        ):
+            headers = self._auth_headers(email, pw, secret)
+            self.assertEqual(
+                self.client.post(
+                    f"/api/v1/cases/{self.case_id}/evidence",
+                    files={"file": ("blocked.txt", b"MSG_TRUST_06", "text/plain")},
+                    headers=headers,
+                ).status_code,
+                403,
+            )
+            self.assertEqual(
+                self.client.get(
+                    f"/api/v1/cases/{self.case_id}/evidence",
+                    headers=headers,
+                ).status_code,
+                403,
+            )
+
+        # Viewer member can list evidence, but cannot upload new evidence
+        with Session(self.engine) as session:
+            session.add(
+                CaseMember(
+                    case_id=self.case_id,
+                    user_id=self.viewer_user.id,
+                    role=UserRole.VIEWER,
+                )
+            )
+            session.commit()
+
+        viewer_headers = self._auth_headers("viewer.upload@example.org", "viewer-upload-pass")
+        self.assertEqual(
+            self.client.get(
+                f"/api/v1/cases/{self.case_id}/evidence",
+                headers=viewer_headers,
+            ).status_code,
+            200,
+        )
+        self.assertEqual(
+            self.client.post(
+                f"/api/v1/cases/{self.case_id}/evidence",
+                files={"file": ("viewer.txt", b"MSG_TRUST_07", "text/plain")},
+                headers=viewer_headers,
+            ).status_code,
+            403,
+        )
 
 
 if __name__ == "__main__":
