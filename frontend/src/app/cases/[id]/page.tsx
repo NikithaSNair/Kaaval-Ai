@@ -243,6 +243,46 @@ function CaseDetailContent() {
         </div>
       )}
 
+      {/* Investigation Modules */}
+      <section
+        aria-label="Investigation modules"
+        className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-semibold text-slate-900">Investigation Modules</h2>
+          <span className="text-xs text-slate-500">Case-scoped views</span>
+        </div>
+        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+          <Link
+            href={`/cases/${encodeURIComponent(caseId)}/investigation/conversations`}
+            className="rounded-lg border border-slate-200 bg-slate-50 p-3.5 transition hover:border-slate-400 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+          >
+            <p className="text-sm font-semibold text-slate-900">Conversations &rarr;</p>
+            <p className="mt-0.5 text-xs text-slate-600">
+              Verbatim messages, scripts, normalized text, and source provenance.
+            </p>
+          </Link>
+          <Link
+            href={`/cases/${encodeURIComponent(caseId)}/investigation/timeline`}
+            className="rounded-lg border border-slate-200 bg-slate-50 p-3.5 transition hover:border-slate-400 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+          >
+            <p className="text-sm font-semibold text-slate-900">Investigation Timeline &rarr;</p>
+            <p className="mt-0.5 text-xs text-slate-600">
+              Chronological events, indicators, evidence links, and filters.
+            </p>
+          </Link>
+          <Link
+            href={`/cases/${encodeURIComponent(caseId)}/investigation/audit`}
+            className="rounded-lg border border-slate-200 bg-slate-50 p-3.5 transition hover:border-slate-400 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+          >
+            <p className="text-sm font-semibold text-slate-900">Case Audit Log &rarr;</p>
+            <p className="mt-0.5 text-xs text-slate-600">
+              Access, custody, analysis, and review activity (demo fixtures).
+            </p>
+          </Link>
+        </div>
+      </section>
+
       {/* Job Statuses */}
       <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
         <div className="flex items-center justify-between">
