@@ -1,0 +1,953 @@
+"use client";
+
+import Link from "next/link";
+import { useParams, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { formatTimestamp } from "@/components/Badges";
+import { InvestigationCaseHeader } from "@/components/investigation/InvestigationCaseHeader";
+import {
+  buildEvidenceHref,
+  classifyMessageScript,
+  extractDeclaredLanguage,
+  extractNormalizedText,
+  formatIsoDateForInput,
+  SCRIPT_META,
+  type ScriptCategory,
+  shortenHash,
+} from "@/components/investigation/languageUtils";
+import {
+  buildDemoEvidenceItems,
+  buildDemoMessages,
+  DEMO_CONVERSATIONS_NOTICE,
+} from "@/components/investigation/conversations/demoConversations";
+import { api, ApiError } from "@/lib/api";
+import {
+  classifyApiError,
+  getMessageDetail,
+  listMessages,
+} from "@/lib/investigationApi";
+import type { CaseItem, EvidenceItem, MessageRead } from "@/lib/types";
+
+interface ConversationGroup {
+  key: string;
+  title: string;
+  source: string;
+  evidenceId: string | null;
+  filename: string | null;
+  participants: string[];
+  messages: MessageRead[];
+  latestTimestamp: string | null;
+  processingStatus: string | null;
+}
+
+const EVIDENCE_STATUS_STYLE: Record<string, string> = {
+  processed: "border-emerald-200 bg-emerald-50 text-emerald-800",
+  done: "border-emerald-200 bg-emerald-50 text-emerald-800",
+  completed: "border-emerald-200 bg-emerald-50 text-emerald-800",
+  running: "border-sky-200 bg-sky-50 text-sky-800",
+  processing: "border-sky-200 bg-sky-50 text-sky-800",
+  queued: "border-slate-200 bg-slate-100 text-slate-700",
+  pending: "border-amber-200 bg-amber-50 text-amber-800",
+  failed: "border-rose-200 bg-rose-50 text-rose-800",
+};
+
+function EvidenceProcessingBadge({ status }: { status: string | null | undefined }) {
+  if (!status) {
+    return (
+      <span className="inline-flex items-center rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] font-medium text-slate-500">
+        Status unavailable
+      </span>
+    );
+  }
+  const key = status.toLowerCase();
+  const style = EVIDENCE_STATUS_STYLE[key] ?? "border-slate-200 bg-slate-100 text-slate-700";
+  return (
+    <span
+      className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[11px] font-medium capitalize ${style}`}
+    >
+      {status}
+    </span>
+  );
+}
+
+export function ConversationViewer() {
+  const params = useParams<{ id: string }>();
+  const searchParams = useSearchParams();
+  const caseId = params.id;
+  const initialEvidenceId = searchParams.get("evidenceId") ?? "";
+  const initialMessageId = searchParams.get("messageId") ?? "";
+
+  const [caseData, setCaseData] = useState<CaseItem | null>(null);
+  const [evidenceItems, setEvidenceItems] = useState<EvidenceItem[]>([]);
+  const [messages, setMessages] = useState<MessageRead[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [demoMode, setDemoMode] = useState(false);
+
+  // Filters
+  const [searchQuery, setSearchQuery] = useState("");
+  const [senderFilter, setSenderFilter] = useState("all");
+  const [sourceFilter, setSourceFilter] = useState("all");
+  const [evidenceFilter, setEvidenceFilter] = useState(initialEvidenceId);
+  const [scriptFilter, setScriptFilter] = useState<ScriptCategory | "all">("all");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+
+  // Selection
+  const [selectedGroupKey, setSelectedGroupKey] = useState<string | null>(null);
+  const [selectedMessageId, setSelectedMessageId] = useState<string>(initialMessageId);
+  const [messageDetail, setMessageDetail] = useState<MessageRead | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [copiedHash, setCopiedHash] = useState<string | null>(null);
+
+  const loadLiveData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    setDemoMode(false);
+    try {
+      const [caseRes, evidenceRes, messageRes] = await Promise.all([
+        api<CaseItem>(`/api/v1/cases/${encodeURIComponent(caseId)}`),
+        api<EvidenceItem[]>(`/api/v1/cases/${encodeURIComponent(caseId)}/evidence`),
+        listMessages(caseId, {
+          evidence_id: evidenceFilter || undefined,
+          q: searchQuery.trim() || undefined,
+          sender: senderFilter !== "all" ? senderFilter : undefined,
+          source: sourceFilter !== "all" ? sourceFilter : undefined,
+          date_from: dateFrom ? `${dateFrom}T00:00:00Z` : undefined,
+          date_to: dateTo ? `${dateTo}T23:59:59Z` : undefined,
+          limit: 200,
+          offset: 0,
+        }),
+      ]);
+      setCaseData(caseRes);
+      setEvidenceItems(evidenceRes);
+      setMessages(messageRes.items);
+    } catch (err) {
+      const classified = classifyApiError(err, "Failed to load conversation messages.");
+      setError(
+        err instanceof ApiError
+          ? classified.message
+          : "Unable to load messages from the backend API. You can retry or switch to Demonstration Data."
+      );
+      setMessages([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [caseId, evidenceFilter, searchQuery, senderFilter, sourceFilter, dateFrom, dateTo]);
+
+  useEffect(() => {
+    if (demoMode) return;
+    void loadLiveData();
+  }, [demoMode, loadLiveData]);
+
+  function activateDemoMode() {
+    setError(null);
+    setDemoMode(true);
+    setEvidenceItems(buildDemoEvidenceItems(caseId));
+    setMessages(buildDemoMessages(caseId));
+    setLoading(false);
+  }
+
+  function exitDemoMode() {
+    setSelectedMessageId("");
+    setMessageDetail(null);
+    void loadLiveData();
+  }
+
+  const evidenceStatusById = useMemo(() => {
+    const map = new Map<string, EvidenceItem>();
+    for (const ev of evidenceItems) {
+      map.set(ev.id, ev);
+    }
+    return map;
+  }, [evidenceItems]);
+
+  const filteredMessages = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return messages.filter((msg) => {
+      if (evidenceFilter && msg.evidence_file_id !== evidenceFilter) return false;
+      if (sourceFilter !== "all" && msg.source.toLowerCase() !== sourceFilter.toLowerCase()) {
+        return false;
+      }
+      if (senderFilter !== "all" && (msg.sender ?? "") !== senderFilter) return false;
+      const script = classifyMessageScript(msg.content, {
+        isMedia: msg.is_media,
+        declaredLanguage: extractDeclaredLanguage(msg.raw_metadata),
+      });
+      if (scriptFilter !== "all" && script !== scriptFilter) return false;
+      const msgDate = formatIsoDateForInput(msg.timestamp ?? msg.provenance.timestamp);
+      if (dateFrom && msgDate && msgDate < dateFrom) return false;
+      if (dateTo && msgDate && msgDate > dateTo) return false;
+      if (q) {
+        const normalized = extractNormalizedText(msg.raw_metadata)?.text ?? "";
+        const haystack = [
+          msg.content,
+          normalized,
+          msg.sender ?? "",
+          msg.receiver ?? "",
+          msg.source,
+          msg.message_id_original ?? "",
+          msg.provenance.evidence?.original_filename ?? "",
+        ]
+          .join(" ")
+          .toLowerCase();
+        if (!haystack.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [messages, evidenceFilter, sourceFilter, senderFilter, scriptFilter, dateFrom, dateTo, searchQuery]);
+
+  const groups = useMemo<ConversationGroup[]>(() => {
+    const bucket = new Map<string, MessageRead[]>();
+    for (const msg of filteredMessages) {
+      const key = msg.evidence_file_id ?? `source:${msg.source}`;
+      const existing = bucket.get(key);
+      if (existing) {
+        existing.push(msg);
+      } else {
+        bucket.set(key, [msg]);
+      }
+    }
+
+    const result: ConversationGroup[] = [];
+    for (const [key, items] of bucket.entries()) {
+      const sorted = [...items].sort((a, b) => {
+        const ta = a.timestamp ?? a.provenance.timestamp ?? "";
+        const tb = b.timestamp ?? b.provenance.timestamp ?? "";
+        return ta.localeCompare(tb);
+      });
+      const first = sorted[0];
+      const latest = sorted[sorted.length - 1];
+      const participantsSet = new Set<string>();
+      for (const m of sorted) {
+        if (m.sender) participantsSet.add(m.sender);
+        if (m.receiver) participantsSet.add(m.receiver);
+      }
+      const evRecord = first.evidence_file_id
+        ? evidenceStatusById.get(first.evidence_file_id)
+        : undefined;
+      const metaTitle =
+        typeof first.raw_metadata?.thread_label === "string"
+          ? first.raw_metadata.thread_label
+          : null;
+
+      result.push({
+        key,
+        title:
+          metaTitle ||
+          first.provenance.evidence?.original_filename ||
+          `${first.source.toUpperCase()} Thread`,
+        source: first.source,
+        evidenceId: first.evidence_file_id,
+        filename: first.provenance.evidence?.original_filename ?? evRecord?.original_filename ?? null,
+        participants: Array.from(participantsSet),
+        messages: sorted,
+        latestTimestamp: latest.timestamp ?? latest.provenance.timestamp ?? null,
+        processingStatus: evRecord?.processing_status ?? null,
+      });
+    }
+
+    return result.sort((a, b) => (b.latestTimestamp ?? "").localeCompare(a.latestTimestamp ?? ""));
+  }, [filteredMessages, evidenceStatusById]);
+
+  useEffect(() => {
+    if (groups.length === 0) {
+      setSelectedGroupKey(null);
+      return;
+    }
+    if (initialMessageId) {
+      const matchGroup = groups.find((g) => g.messages.some((m) => m.id === initialMessageId));
+      if (matchGroup) {
+        setSelectedGroupKey(matchGroup.key);
+        setSelectedMessageId(initialMessageId);
+        return;
+      }
+    }
+    if (!selectedGroupKey || !groups.some((g) => g.key === selectedGroupKey)) {
+      setSelectedGroupKey(groups[0].key);
+    }
+  }, [groups, selectedGroupKey, initialMessageId]);
+
+  const activeGroup = useMemo(
+    () => groups.find((g) => g.key === selectedGroupKey) ?? groups[0] ?? null,
+    [groups, selectedGroupKey]
+  );
+
+  const selectedMessage = useMemo(() => {
+    if (messageDetail && messageDetail.id === selectedMessageId) {
+      return messageDetail;
+    }
+    return filteredMessages.find((m) => m.id === selectedMessageId) ?? null;
+  }, [messageDetail, selectedMessageId, filteredMessages]);
+
+  useEffect(() => {
+    if (!selectedMessageId || demoMode) return;
+    let cancelled = false;
+    setDetailLoading(true);
+    getMessageDetail(caseId, selectedMessageId)
+      .then((detail) => {
+        if (!cancelled) setMessageDetail(detail);
+      })
+      .catch(() => {
+        // Fallback silently to the list item already rendered if detail request fails
+      })
+      .finally(() => {
+        if (!cancelled) setDetailLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [caseId, selectedMessageId, demoMode]);
+
+  const senderOptions = useMemo(() => {
+    const set = new Set<string>();
+    for (const msg of messages) {
+      if (msg.sender) set.add(msg.sender);
+    }
+    return Array.from(set).sort();
+  }, [messages]);
+
+  const sourceOptions = useMemo(() => {
+    const set = new Set<string>();
+    for (const msg of messages) {
+      if (msg.source) set.add(msg.source);
+    }
+    return Array.from(set).sort();
+  }, [messages]);
+
+  function resetFilters() {
+    setSearchQuery("");
+    setSenderFilter("all");
+    setSourceFilter("all");
+    setEvidenceFilter("");
+    setScriptFilter("all");
+    setDateFrom("");
+    setDateTo("");
+  }
+
+  async function copyText(label: string, value: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedHash(label);
+      setTimeout(() => setCopiedHash(null), 1600);
+    } catch {
+      // Clipboard may be unavailable in restricted contexts
+    }
+  }
+
+  const caseTz = caseData?.tz || "Asia/Kolkata";
+
+  return (
+    <div className="space-y-6">
+      <InvestigationCaseHeader
+        caseId={caseId}
+        caseData={caseData}
+        activeTab="conversations"
+        title="Conversation Viewer"
+        subtitle="Inspect extracted messages verbatim alongside script indicators, processing status, normalized representations, and source evidence provenance."
+        isDemoMode={demoMode}
+        onRefresh={demoMode ? exitDemoMode : () => void loadLiveData()}
+        refreshing={loading}
+      />
+
+      {demoMode && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950"
+        >
+          <p>
+            <strong className="font-semibold">Demonstration Data:</strong>{" "}
+            {DEMO_CONVERSATIONS_NOTICE}
+          </p>
+          <button
+            type="button"
+            onClick={exitDemoMode}
+            className="rounded-lg border border-amber-400 bg-white px-3 py-1.5 text-xs font-semibold text-amber-950 hover:bg-amber-100"
+          >
+            Return to Live API
+          </button>
+        </div>
+      )}
+
+      {error && !demoMode && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900"
+        >
+          <p>{error}</p>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void loadLiveData()}
+              className="rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-medium text-rose-900 hover:bg-rose-100"
+            >
+              Retry
+            </button>
+            <button
+              type="button"
+              onClick={activateDemoMode}
+              className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+            >
+              Load Demonstration Data
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Search & Filter Toolbar */}
+      <section
+        aria-label="Conversation filters"
+        className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs"
+      >
+        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-6">
+          <div className="lg:col-span-2">
+            <label htmlFor="conv-search" className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              Search Messages
+            </label>
+            <input
+              id="conv-search"
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search original text, Manglish, മലയാളം, sender..."
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="conv-sender" className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              Sender
+            </label>
+            <select
+              id="conv-sender"
+              value={senderFilter}
+              onChange={(e) => setSenderFilter(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+            >
+              <option value="all">All senders</option>
+              {senderOptions.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="conv-script" className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              Language / Script
+            </label>
+            <select
+              id="conv-script"
+              value={scriptFilter}
+              onChange={(e) => setScriptFilter(e.target.value as ScriptCategory | "all")}
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+            >
+              <option value="all">All scripts</option>
+              <option value="english">English (Latin)</option>
+              <option value="manglish">Manglish (Romanized ML)</option>
+              <option value="malayalam_script">Malayalam Script (Unicode)</option>
+              <option value="mixed_en_ml">Mixed EN / Malayalam</option>
+              <option value="numeric_or_media">Media / Attachment</option>
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="conv-date-from" className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              Date From
+            </label>
+            <input
+              id="conv-date-from"
+              type="date"
+              value={dateFrom}
+              onChange={(e) => setDateFrom(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="conv-date-to" className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              Date To
+            </label>
+            <input
+              id="conv-date-to"
+              type="date"
+              value={dateTo}
+              onChange={(e) => setDateTo(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3 text-xs text-slate-600">
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="inline-flex items-center gap-1.5">
+              <span className="font-medium text-slate-500">Platform:</span>
+              <select
+                value={sourceFilter}
+                onChange={(e) => setSourceFilter(e.target.value)}
+                className="rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800"
+              >
+                <option value="all">All</option>
+                {sourceOptions.map((src) => (
+                  <option key={src} value={src}>
+                    {src}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="inline-flex items-center gap-1.5">
+              <span className="font-medium text-slate-500">Evidence:</span>
+              <select
+                value={evidenceFilter}
+                onChange={(e) => setEvidenceFilter(e.target.value)}
+                className="max-w-[260px] truncate rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800"
+              >
+                <option value="">All evidence files</option>
+                {evidenceItems.map((ev) => (
+                  <option key={ev.id} value={ev.id}>
+                    {ev.original_filename} ({ev.processing_status})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <span>
+              Showing <strong className="text-slate-900">{filteredMessages.length}</strong> message(s) in{" "}
+              <strong className="text-slate-900">{groups.length}</strong> conversation(s)
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+            >
+              Clear Filters
+            </button>
+            {!demoMode && (
+              <button
+                type="button"
+                onClick={activateDemoMode}
+                className="rounded border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-900 hover:bg-amber-100"
+              >
+                Load Demo Preview
+              </button>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {loading ? (
+        <div className="rounded-xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-600">
+          Loading extracted conversations for this case...
+        </div>
+      ) : groups.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
+          <h2 className="text-base font-semibold text-slate-900">No messages available</h2>
+          <p className="mx-auto mt-1 max-w-lg text-sm text-slate-600">
+            No extracted messages match the active filters for this case. Upload and process
+            chat evidence from the Case Workspace, or load clearly labelled demonstration data
+            to preview the interface.
+          </p>
+          <div className="mt-5 flex flex-wrap justify-center gap-3">
+            <Link
+              href={buildEvidenceHref(caseId)}
+              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100"
+            >
+              Go to Case Workspace
+            </Link>
+            {!demoMode && (
+              <button
+                type="button"
+                onClick={activateDemoMode}
+                className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+              >
+                Load Demonstration Data
+              </button>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className="grid gap-4 lg:grid-cols-12">
+          {/* Column 1: Conversation List */}
+          <aside
+            aria-label="Conversation threads"
+            className="rounded-xl border border-slate-200 bg-white lg:col-span-3"
+          >
+            <div className="border-b border-slate-200 px-4 py-3">
+              <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+                Conversations ({groups.length})
+              </h2>
+            </div>
+            <ul className="divide-y divide-slate-100">
+              {groups.map((group) => {
+                const isSelected = activeGroup?.key === group.key;
+                return (
+                  <li key={group.key}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedGroupKey(group.key);
+                        if (group.messages[0]) {
+                          setSelectedMessageId(group.messages[0].id);
+                        }
+                      }}
+                      className={`w-full px-4 py-3 text-left transition-colors ${
+                        isSelected
+                          ? "border-l-4 border-l-slate-900 bg-slate-50"
+                          : "border-l-4 border-l-transparent hover:bg-slate-50/70"
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="truncate text-sm font-semibold text-slate-900">
+                          {group.title}
+                        </span>
+                        <span className="shrink-0 rounded bg-slate-200/70 px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase text-slate-700">
+                          {group.source}
+                        </span>
+                      </div>
+                      <p className="mt-1 truncate text-xs text-slate-500">
+                        {group.participants.length > 0
+                          ? group.participants.join(" ↔ ")
+                          : "Participants unspecified"}
+                      </p>
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+                        <span>{group.messages.length} msg</span>
+                        <EvidenceProcessingBadge status={group.processingStatus} />
+                      </div>
+                      {group.latestTimestamp && (
+                        <p className="mt-1 text-[11px] text-slate-400">
+                          Latest: {formatTimestamp(group.latestTimestamp, caseTz)}
+                        </p>
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </aside>
+
+          {/* Column 2: Verbatim Message Stream */}
+          <section
+            aria-label="Conversation message list"
+            className="rounded-xl border border-slate-200 bg-white lg:col-span-5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
+              <div className="min-w-0">
+                <h2 className="truncate text-sm font-semibold text-slate-900">
+                  {activeGroup?.title}
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Original evidence text displayed verbatim (read-only)
+                </p>
+              </div>
+              {activeGroup?.evidenceId && (
+                <Link
+                  href={buildEvidenceHref(caseId, activeGroup.evidenceId)}
+                  className="shrink-0 rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-sky-700 hover:bg-sky-50"
+                >
+                  Source Evidence &rarr;
+                </Link>
+              )}
+            </div>
+
+            <div className="max-h-[680px] divide-y divide-slate-100 overflow-y-auto">
+              {activeGroup?.messages.map((msg) => {
+                const script = classifyMessageScript(msg.content, {
+                  isMedia: msg.is_media,
+                  declaredLanguage: extractDeclaredLanguage(msg.raw_metadata),
+                });
+                const meta = SCRIPT_META[script];
+                const normalized = extractNormalizedText(msg.raw_metadata);
+                const isSelected = selectedMessageId === msg.id;
+                const ts = msg.timestamp ?? msg.provenance.timestamp;
+
+                return (
+                  <article
+                    key={msg.id}
+                    onClick={() => setSelectedMessageId(msg.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        setSelectedMessageId(msg.id);
+                      }
+                    }}
+                    tabIndex={0}
+                    role="button"
+                    aria-pressed={isSelected}
+                    className={`cursor-pointer p-4 transition-colors focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-slate-900 ${
+                      isSelected ? "bg-sky-50/70" : "hover:bg-slate-50"
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-semibold text-slate-900">
+                          {msg.sender || "Unknown sender"}
+                        </span>
+                        <span className="text-slate-400" aria-hidden="true">
+                          &rarr;
+                        </span>
+                        <span className="text-slate-600">
+                          {msg.receiver || "Unspecified recipient"}
+                        </span>
+                      </div>
+                      <span
+                        title={meta.description}
+                        className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-semibold uppercase ${meta.className}`}
+                      >
+                        {meta.shortLabel}
+                      </span>
+                    </div>
+
+                    <div className="mt-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5">
+                      <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                        Original Message Text
+                      </p>
+                      <p
+                        dir="auto"
+                        className="mt-1 whitespace-pre-wrap break-words text-[15px] leading-relaxed text-slate-900"
+                      >
+                        {msg.content}
+                      </p>
+                    </div>
+
+                    {normalized && (
+                      <div className="mt-2 rounded-lg border border-dashed border-indigo-200 bg-indigo-50/50 px-3 py-2">
+                        <p className="text-[10px] font-semibold uppercase tracking-wide text-indigo-700">
+                          {normalized.kind} (Non-Evidence Reference)
+                        </p>
+                        <p
+                          dir="auto"
+                          className="mt-0.5 whitespace-pre-wrap break-words text-xs leading-relaxed text-indigo-950"
+                        >
+                          {normalized.text}
+                        </p>
+                      </div>
+                    )}
+
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+                      <span>{ts ? formatTimestamp(ts, caseTz) : "Timestamp unavailable"}</span>
+                      <span className="font-mono">
+                        {msg.message_id_original ?? msg.id.slice(0, 12)}
+                        {msg.provenance.line_start !== null
+                          ? ` · L${msg.provenance.line_start}${
+                              msg.provenance.line_end !== null &&
+                              msg.provenance.line_end !== msg.provenance.line_start
+                                ? `–${msg.provenance.line_end}`
+                                : ""
+                            }`
+                          : ""}
+                      </span>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Column 3: Message Detail & Source Provenance Panel */}
+          <aside
+            aria-label="Message details and source evidence"
+            className="rounded-xl border border-slate-200 bg-white p-4 lg:col-span-4"
+          >
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+                Message Detail &amp; Provenance
+              </h2>
+              {detailLoading && (
+                <span className="text-[11px] text-slate-500">Loading detail...</span>
+              )}
+            </div>
+
+            {!selectedMessage ? (
+              <p className="py-8 text-center text-sm text-slate-500">
+                Select any message to inspect its verbatim text, script metadata, normalized
+                representation, and source evidence hash.
+              </p>
+            ) : (() => {
+              const script = classifyMessageScript(selectedMessage.content, {
+                isMedia: selectedMessage.is_media,
+                declaredLanguage: extractDeclaredLanguage(selectedMessage.raw_metadata),
+              });
+              const scriptMeta = SCRIPT_META[script];
+              const normalized = extractNormalizedText(selectedMessage.raw_metadata);
+              const englishGloss =
+                typeof selectedMessage.raw_metadata?.english_gloss === "string"
+                  ? selectedMessage.raw_metadata.english_gloss
+                  : null;
+              const evidence = selectedMessage.provenance.evidence;
+              const evRecord = selectedMessage.evidence_file_id
+                ? evidenceStatusById.get(selectedMessage.evidence_file_id)
+                : undefined;
+
+              return (
+                <div className="mt-4 space-y-4">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={`inline-flex items-center rounded border px-2 py-0.5 text-xs font-medium ${scriptMeta.className}`}
+                    >
+                      {scriptMeta.label}
+                    </span>
+                    <span className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-xs uppercase text-slate-700">
+                      {selectedMessage.source}
+                    </span>
+                    {selectedMessage.is_media && (
+                      <span className="rounded border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-900">
+                        Media Entry
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Original text */}
+                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                      Original Evidence Text (Immutable)
+                    </p>
+                    <p
+                      dir="auto"
+                      className="mt-1.5 whitespace-pre-wrap break-words text-[15px] leading-relaxed text-slate-900"
+                    >
+                      {selectedMessage.content}
+                    </p>
+                  </div>
+
+                  {/* Normalized representation (visually distinct) */}
+                  <div className="rounded-lg border border-dashed border-indigo-200 bg-indigo-50/40 p-3">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-indigo-800">
+                      Normalized Representation / Gloss (Non-Evidence)
+                    </p>
+                    {normalized ? (
+                      <div className="mt-1.5 space-y-2 text-xs text-indigo-950">
+                        <div>
+                          <p className="font-semibold text-indigo-800">{normalized.kind}:</p>
+                          <p dir="auto" className="mt-0.5 whitespace-pre-wrap break-words leading-relaxed">
+                            {normalized.text}
+                          </p>
+                        </div>
+                        {englishGloss && normalized.text !== englishGloss && (
+                          <div className="border-t border-indigo-200/70 pt-2">
+                            <p className="font-semibold text-indigo-800">English Gloss:</p>
+                            <p className="mt-0.5 whitespace-pre-wrap break-words leading-relaxed">
+                              {englishGloss}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="mt-1 text-xs text-indigo-900/70">
+                        No normalized text or translation attached to this message. Original text
+                        remains unmodified.
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Metadata */}
+                  <dl className="grid grid-cols-2 gap-x-3 gap-y-2.5 text-xs">
+                    <div>
+                      <dt className="text-slate-500">Sender</dt>
+                      <dd className="mt-0.5 font-medium text-slate-900">
+                        {selectedMessage.sender || "Unknown"}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-slate-500">Recipient</dt>
+                      <dd className="mt-0.5 font-medium text-slate-900">
+                        {selectedMessage.receiver || "Unspecified"}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-slate-500">Original Message ID</dt>
+                      <dd className="mt-0.5 break-all font-mono text-slate-900">
+                        {selectedMessage.message_id_original ?? selectedMessage.id}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-slate-500">Raw Source Timestamp</dt>
+                      <dd className="mt-0.5 font-mono text-slate-900">
+                        {selectedMessage.provenance.ts_raw ?? "Unavailable"}
+                      </dd>
+                    </div>
+                    <div className="col-span-2">
+                      <dt className="text-slate-500">Normalized Timestamp ({caseTz})</dt>
+                      <dd className="mt-0.5 font-medium text-slate-900">
+                        {selectedMessage.timestamp
+                          ? formatTimestamp(selectedMessage.timestamp, caseTz)
+                          : "Unavailable"}
+                      </dd>
+                    </div>
+                  </dl>
+
+                  {/* Source evidence traceability */}
+                  <div className="rounded-lg border border-slate-200 bg-white p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                        Source Evidence Reference
+                      </p>
+                      <EvidenceProcessingBadge status={evRecord?.processing_status} />
+                    </div>
+                    {evidence ? (
+                      <div className="mt-2 space-y-2 text-xs">
+                        <p className="break-all font-medium text-slate-900">
+                          {evidence.original_filename}
+                        </p>
+                        <p className="text-slate-500">
+                          {evidence.source_label ?? evidence.file_type}
+                          {selectedMessage.provenance.line_start !== null
+                            ? ` · Lines ${selectedMessage.provenance.line_start}–${
+                                selectedMessage.provenance.line_end ??
+                                selectedMessage.provenance.line_start
+                              }`
+                            : ""}
+                        </p>
+                        <div className="flex items-center justify-between gap-2 rounded bg-slate-50 px-2 py-1.5 font-mono text-[11px] text-slate-700">
+                          <span className="truncate" title={evidence.sha256_hash}>
+                            SHA-256: {shortenHash(evidence.sha256_hash, 10)}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => void copyText(evidence.evidence_id, evidence.sha256_hash)}
+                            className="shrink-0 text-[11px] font-sans font-medium text-sky-700 hover:underline"
+                          >
+                            {copiedHash === evidence.evidence_id ? "Copied" : "Copy"}
+                          </button>
+                        </div>
+                        <div className="flex flex-wrap gap-2 pt-1">
+                          <Link
+                            href={buildEvidenceHref(caseId, evidence.evidence_id)}
+                            className="inline-flex items-center rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+                          >
+                            Open Source Evidence &rarr;
+                          </Link>
+                          <Link
+                            href={`/cases/${encodeURIComponent(caseId)}/investigation/timeline?evidenceId=${encodeURIComponent(evidence.evidence_id)}`}
+                            className="inline-flex items-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                          >
+                            View in Timeline
+                          </Link>
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="mt-2 text-xs text-slate-500">
+                        No source evidence file reference attached to this message record.
+                      </p>
+                    )}
+                  </div>
+
+                  {typeof selectedMessage.raw_metadata?.indicator_hint === "string" && (
+                    <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">
+                      <p className="font-semibold">
+                        Unverified Automated Indicator Note (Not Investigator-Confirmed)
+                      </p>
+                      <p className="mt-1">{selectedMessage.raw_metadata.indicator_hint}</p>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+          </aside>
+        </div>
+      )}
+    </div>
+  );
+}
