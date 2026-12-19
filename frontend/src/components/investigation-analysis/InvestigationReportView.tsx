@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CategoryBadge,
   DataClassBadge,
@@ -22,7 +22,6 @@ import {
 } from "@/lib/investigationApi";
 import {
   AI_NON_AUTHORITY_DISCLAIMER,
-  APPROVED_ML_STAGES,
   INDICATOR_NON_PROOF_DISCLAIMER,
   ML_STAGE_LABEL_META,
 } from "@/lib/investigation-analysis/constants";
@@ -30,10 +29,13 @@ import {
   DEMO_INDICATORS,
   DEMO_ML_STAGES,
 } from "@/lib/investigation-analysis/demoFixtures";
-import type {
-  ReportSectionAvailability,
-  ReportSectionStatus,
-} from "@/lib/investigation-analysis/localTypes";
+import type { ReportSectionAvailability } from "@/lib/investigation-analysis/localTypes";
+import {
+  buildDraftReportExportPayload,
+  computeReportSectionStatuses,
+  createLatestRequestGuard,
+  type FetchState,
+} from "@/lib/investigation-analysis/logic";
 import type {
   ApprovedIndicatorCategory,
   CaseItem,
@@ -52,6 +54,10 @@ import { MultilingualText } from "./MultilingualText";
 interface InvestigationReportViewProps {
   caseId: string;
 }
+
+const MESSAGES_DISPLAY_LIMIT = 10;
+const ENTITIES_DISPLAY_LIMIT = 20;
+const TIMELINE_DISPLAY_LIMIT = 20;
 
 const AVAILABILITY_STYLE: Record<
   ReportSectionAvailability,
@@ -112,18 +118,33 @@ export function InvestigationReportView({ caseId }: InvestigationReportViewProps
   const [demoMode, setDemoMode] = useState(false);
   const [generatedAt, setGeneratedAt] = useState<string>("");
 
+  const [caseStatus, setCaseStatus] = useState<FetchState>("error");
+  const [evidenceStatus, setEvidenceStatus] = useState<FetchState>("error");
+  const [messagesStatus, setMessagesStatus] = useState<FetchState>("error");
+  const [entitiesStatus, setEntitiesStatus] = useState<FetchState>("error");
+  const [timelineStatus, setTimelineStatus] = useState<FetchState>("error");
+  const [findingsStatus, setFindingsStatus] = useState<FetchState>("error");
+
   const [caseData, setCaseData] = useState<CaseItem | null>(null);
   const [evidence, setEvidence] = useState<EvidenceItem[]>([]);
   const [messages, setMessages] = useState<MessageRead[]>([]);
+  const [messagesTotal, setMessagesTotal] = useState(0);
   const [entities, setEntities] = useState<EntityRead[]>([]);
+  const [entitiesTotal, setEntitiesTotal] = useState(0);
   const [timeline, setTimeline] = useState<TimelineEventRead[]>([]);
+  const [timelineTotal, setTimelineTotal] = useState(0);
   const [findings, setFindings] = useState<FindingRead[]>([]);
+  const [findingsTotal, setFindingsTotal] = useState(0);
   const [custodyChecks, setCustodyChecks] = useState<Record<string, CustodyVerifyResult>>({});
+  const [custodyFailedChecks, setCustodyFailedChecks] = useState(0);
   const [apiErrors, setApiErrors] = useState<string[]>([]);
   const [draftNotes, setDraftNotes] = useState("");
   const [exportMessage, setExportMessage] = useState<string | null>(null);
 
+  const requestGuardRef = useRef(createLatestRequestGuard());
+
   const loadReportData = useCallback(async () => {
+    const requestId = requestGuardRef.current.next();
     setLoading(true);
     setApiErrors([]);
     const errors: string[] = [];
@@ -138,10 +159,14 @@ export function InvestigationReportView({ caseId }: InvestigationReportViewProps
       listFindings(caseId, { limit: 200, offset: 0 }),
     ]);
 
+    if (!requestGuardRef.current.isLatest(requestId)) return;
+
     if (caseRes.status === "fulfilled") {
       setCaseData(caseRes.value);
+      setCaseStatus("ok");
     } else {
       setCaseData(null);
+      setCaseStatus("error");
       errors.push(`Case details: ${classifyApiError(caseRes.reason).message}`);
     }
 
@@ -149,40 +174,57 @@ export function InvestigationReportView({ caseId }: InvestigationReportViewProps
     if (evRes.status === "fulfilled") {
       loadedEvidence = evRes.value;
       setEvidence(evRes.value);
+      setEvidenceStatus("ok");
     } else {
       setEvidence([]);
+      setEvidenceStatus("error");
       errors.push(`Evidence inventory: ${classifyApiError(evRes.reason).message}`);
     }
 
     if (msgRes.status === "fulfilled") {
       setMessages(msgRes.value.items);
+      setMessagesTotal(msgRes.value.total);
+      setMessagesStatus("ok");
     } else {
       setMessages([]);
+      setMessagesTotal(0);
+      setMessagesStatus("error");
       errors.push(`Messages: ${classifyApiError(msgRes.reason).message}`);
     }
 
     if (entRes.status === "fulfilled") {
       setEntities(entRes.value.items);
+      setEntitiesTotal(entRes.value.total);
+      setEntitiesStatus("ok");
     } else {
       setEntities([]);
+      setEntitiesTotal(0);
+      setEntitiesStatus("error");
       errors.push(`Entities: ${classifyApiError(entRes.reason).message}`);
     }
 
     if (tlRes.status === "fulfilled") {
       setTimeline(tlRes.value.items);
+      setTimelineTotal(tlRes.value.total);
+      setTimelineStatus("ok");
     } else {
       setTimeline([]);
+      setTimelineTotal(0);
+      setTimelineStatus("error");
       errors.push(`Timeline: ${classifyApiError(tlRes.reason).message}`);
     }
 
     if (findRes.status === "fulfilled") {
       setFindings(findRes.value.items);
+      setFindingsTotal(findRes.value.total);
+      setFindingsStatus("ok");
     } else {
       setFindings([]);
+      setFindingsTotal(0);
+      setFindingsStatus("error");
       errors.push(`Indicators: ${classifyApiError(findRes.reason).message}`);
     }
 
-    // Verify custody chains for loaded evidence items (up to 15 to keep requests reasonable)
     if (loadedEvidence.length > 0) {
       const checks = await Promise.allSettled(
         loadedEvidence.slice(0, 15).map((item) =>
@@ -191,15 +233,21 @@ export function InvestigationReportView({ caseId }: InvestigationReportViewProps
           )
         )
       );
+      if (!requestGuardRef.current.isLatest(requestId)) return;
       const map: Record<string, CustodyVerifyResult> = {};
+      let failed = 0;
       checks.forEach((res) => {
         if (res.status === "fulfilled") {
           map[res.value.evidence_id] = res.value;
+        } else {
+          failed += 1;
         }
       });
       setCustodyChecks(map);
+      setCustodyFailedChecks(failed);
     } else {
       setCustodyChecks({});
+      setCustodyFailedChecks(0);
     }
 
     setApiErrors(errors);
@@ -208,10 +256,34 @@ export function InvestigationReportView({ caseId }: InvestigationReportViewProps
   }, [caseId]);
 
   useEffect(() => {
+    const guard = requestGuardRef.current;
+    setCaseData(null);
+    setEvidence([]);
+    setMessages([]);
+    setMessagesTotal(0);
+    setEntities([]);
+    setEntitiesTotal(0);
+    setTimeline([]);
+    setTimelineTotal(0);
+    setFindings([]);
+    setFindingsTotal(0);
+    setCustodyChecks({});
+    setCustodyFailedChecks(0);
+    setApiErrors([]);
+    setDraftNotes("");
+    setExportMessage(null);
+    setCaseStatus("error");
+    setEvidenceStatus("error");
+    setMessagesStatus("error");
+    setEntitiesStatus("error");
+    setTimelineStatus("error");
+    setFindingsStatus("error");
     void loadReportData();
+    return () => {
+      guard.invalidate();
+    };
   }, [loadReportData]);
 
-  // Extract unique entity links for Section 6
   const relationshipLinks: EntityLinkRead[] = useMemo(() => {
     const seen = new Set<string>();
     const out: EntityLinkRead[] = [];
@@ -226,133 +298,85 @@ export function InvestigationReportView({ caseId }: InvestigationReportViewProps
     return out;
   }, [entities]);
 
-  // Section status summary (for table of contents)
-  const sections: ReportSectionStatus[] = useMemo(
-    () => [
-      {
-        number: 1,
-        id: "sec-1",
-        title: "Case Details",
-        availability: caseData ? "live" : demoMode ? "demo" : "unavailable",
-        summaryNote: caseData ? caseData.case_number : "Case API unavailable",
-      },
-      {
-        number: 2,
-        id: "sec-2",
-        title: "Investigation Summary",
-        availability: demoMode ? "demo" : caseData ? "partial" : "unavailable",
-        summaryNote: "Factual counts only",
-      },
-      {
-        number: 3,
-        id: "sec-3",
-        title: "Evidence Inventory",
-        availability: evidence.length > 0 ? "live" : "unavailable",
-        summaryNote: `${evidence.length} files`,
-      },
-      {
-        number: 4,
-        id: "sec-4",
-        title: "Relevant Conversations",
-        availability: messages.length > 0 ? "partial" : demoMode ? "demo" : "unavailable",
-        summaryNote: messages.length > 0 ? `First ${messages.length} shown` : "None loaded",
-      },
-      {
-        number: 5,
-        id: "sec-5",
-        title: "Extracted Entities",
-        availability: entities.length > 0 ? "live" : "unavailable",
-        summaryNote: `${entities.length} entities`,
-      },
-      {
-        number: 6,
-        id: "sec-6",
-        title: "Relationship Graph",
-        availability: relationshipLinks.length > 0 ? "partial" : "unavailable",
-        summaryNote: "Link table only",
-      },
-      {
-        number: 7,
-        id: "sec-7",
-        title: "Investigation Timeline",
-        availability: timeline.length > 0 ? "live" : "unavailable",
-        summaryNote: `${timeline.length} events`,
-      },
-      {
-        number: 8,
-        id: "sec-8",
-        title: "Indicator Analysis",
-        availability: demoMode ? "demo" : findings.length > 0 ? "live" : "unavailable",
-        summaryNote: demoMode ? "Demo fixture" : `${findings.length} findings`,
-      },
-      {
-        number: 9,
-        id: "sec-9",
-        title: "ML Stage Findings",
-        availability: demoMode ? "demo" : "unavailable",
-        summaryNote: demoMode ? "Demo preview only" : "ML API not deployed",
-      },
-      {
-        number: 10,
-        id: "sec-10",
-        title: "Human Review Decisions",
-        availability: findings.length > 0 ? "live" : "unavailable",
-        summaryNote: "Kept separate from AI",
-      },
-      {
-        number: 11,
-        id: "sec-11",
-        title: "Chain-of-Custody Summary",
-        availability: Object.keys(custodyChecks).length > 0 ? "live" : "unavailable",
-        summaryNote: `${Object.keys(custodyChecks).length} verified`,
-      },
-      {
-        number: 12,
-        id: "sec-12",
-        title: "Limitations & Investigator Notes",
-        availability: "partial",
-        summaryNote: "Draft local notes",
-      },
-    ],
+  const sections = useMemo(
+    () =>
+      computeReportSectionStatuses({
+        demoMode,
+        caseStatus,
+        caseLoaded: caseData !== null,
+        evidenceStatus,
+        evidenceCount: evidence.length,
+        messagesStatus,
+        messagesLoaded: messages.length,
+        messagesTotal,
+        messagesDisplayed: Math.min(messages.length, MESSAGES_DISPLAY_LIMIT),
+        entitiesStatus,
+        entitiesLoaded: entities.length,
+        entitiesTotal,
+        entitiesDisplayed: Math.min(entities.length, ENTITIES_DISPLAY_LIMIT),
+        relationshipLinksCount: relationshipLinks.length,
+        timelineStatus,
+        timelineLoaded: timeline.length,
+        timelineTotal,
+        timelineDisplayed: Math.min(timeline.length, TIMELINE_DISPLAY_LIMIT),
+        findingsStatus,
+        findingsLoaded: findings.length,
+        findingsTotal,
+        custodyCheckedCount: Object.keys(custodyChecks).length,
+        custodyFailedChecks,
+      }),
     [
       caseData,
+      caseStatus,
       custodyChecks,
+      custodyFailedChecks,
       demoMode,
       entities.length,
+      entitiesStatus,
+      entitiesTotal,
       evidence.length,
+      evidenceStatus,
       findings.length,
+      findingsStatus,
+      findingsTotal,
       messages.length,
+      messagesStatus,
+      messagesTotal,
       relationshipLinks.length,
       timeline.length,
+      timelineStatus,
+      timelineTotal,
     ]
   );
+
+  function statusFor(num: number): ReportSectionAvailability {
+    return sections.find((s) => s.number === num)?.availability ?? "unavailable";
+  }
 
   function handlePrint() {
     window.print();
   }
 
   function handleExportDraftJson() {
-    const payload = {
-      export_type: demoMode
-        ? "DEMO_PREVIEW_NOT_OFFICIAL_REPORT"
-        : "DRAFT_CLIENT_PREVIEW_NOT_OFFICIAL_FORENSIC_REPORT",
-      exported_at: new Date().toISOString(),
-      case_id: caseId,
+    const payload = buildDraftReportExportPayload({
+      demoMode,
+      caseId,
+      exportedAt: new Date().toISOString(),
       disclaimer: INDICATOR_NON_PROOF_DISCLAIMER,
-      ai_notice: AI_NON_AUTHORITY_DISCLAIMER,
-      case_details: caseData,
-      evidence_inventory: evidence,
-      messages_preview: messages,
-      entities,
-      relationship_links: relationshipLinks,
-      timeline,
-      indicator_findings: demoMode ? DEMO_INDICATORS : findings,
-      ml_stages: demoMode
-        ? DEMO_ML_STAGES
-        : APPROVED_ML_STAGES.map((s) => ({ stage: s.key, label: "unknown", available: false })),
-      custody_verification: custodyChecks,
-      investigator_draft_notes_local_only: draftNotes,
-    };
+      aiNotice: AI_NON_AUTHORITY_DISCLAIMER,
+      sectionStatuses: sections,
+      caseData,
+      evidence,
+      messagesPreview: messages.slice(0, MESSAGES_DISPLAY_LIMIT),
+      entities: entities.slice(0, ENTITIES_DISPLAY_LIMIT),
+      relationshipLinks,
+      timeline: timeline.slice(0, TIMELINE_DISPLAY_LIMIT),
+      liveFindings: findings,
+      demoIndicators: DEMO_INDICATORS,
+      demoMlStages: DEMO_ML_STAGES,
+      custodyChecks,
+      draftNotes,
+    });
 
     const blob = new Blob([JSON.stringify(payload, null, 2)], {
       type: "application/json;charset=utf-8",
@@ -366,7 +390,7 @@ export function InvestigationReportView({ caseId }: InvestigationReportViewProps
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
     setExportMessage(
-      "Downloaded draft JSON preview. This is NOT an official signed forensic PDF report."
+      "Downloaded draft JSON preview. Live and demo arrays are strictly separated. This is NOT an official signed forensic PDF report."
     );
   }
 
@@ -425,7 +449,6 @@ export function InvestigationReportView({ caseId }: InvestigationReportViewProps
         </div>
       )}
 
-      {/* Report Status & Version Box */}
       <section className="rounded-xl border border-slate-300 bg-white p-5 shadow-xs">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
@@ -460,7 +483,6 @@ export function InvestigationReportView({ caseId }: InvestigationReportViewProps
           </div>
         </div>
 
-        {/* Section Index */}
         <div className="mt-4 grid gap-2 border-t border-slate-200 pt-4 sm:grid-cols-2 lg:grid-cols-4 print:hidden">
           {sections.map((sec) => (
             <a
@@ -503,7 +525,7 @@ export function InvestigationReportView({ caseId }: InvestigationReportViewProps
               number={1}
               id="sec-1"
               title="Case Details"
-              status={caseData ? "live" : demoMode ? "demo" : "unavailable"}
+              status={statusFor(1)}
             />
             {caseData ? (
               <dl className="mt-4 grid gap-3 text-xs sm:grid-cols-2 lg:grid-cols-3">
@@ -558,7 +580,7 @@ export function InvestigationReportView({ caseId }: InvestigationReportViewProps
               number={2}
               id="sec-2"
               title="Investigation Summary"
-              status={demoMode ? "demo" : caseData ? "partial" : "unavailable"}
+              status={statusFor(2)}
             />
             <p className="mt-3 text-xs leading-relaxed text-slate-600">
               This summary reports factual record counts returned by the API only. It
@@ -568,22 +590,34 @@ export function InvestigationReportView({ caseId }: InvestigationReportViewProps
             <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
                 <p className="text-slate-500">Evidence Files</p>
-                <p className="mt-1 text-lg font-bold text-slate-900">{evidence.length}</p>
+                <p className="mt-1 text-lg font-bold text-slate-900">
+                  {evidenceStatus === "ok" ? evidence.length : "—"}
+                </p>
               </div>
               <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
-                <p className="text-slate-500">Messages Loaded</p>
-                <p className="mt-1 text-lg font-bold text-slate-900">{messages.length}</p>
+                <p className="text-slate-500">Messages Total</p>
+                <p className="mt-1 text-lg font-bold text-slate-900">
+                  {messagesStatus === "ok" ? messagesTotal : "—"}
+                </p>
               </div>
               <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
                 <p className="text-slate-500">Rule Findings</p>
                 <p className="mt-1 text-lg font-bold text-slate-900">
-                  {demoMode ? DEMO_INDICATORS.filter((d) => d.triggered).length : findings.length}
+                  {demoMode
+                    ? `${DEMO_INDICATORS.filter((d) => d.triggered).length} (Demo)`
+                    : findingsStatus === "ok"
+                    ? findingsTotal
+                    : "—"}
                 </p>
               </div>
               <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
                 <p className="text-slate-500">Findings Reviewed</p>
                 <p className="mt-1 text-lg font-bold text-slate-900">
-                  {demoMode ? "0 (Demo)" : `${reviewedFindingsCount} / ${findings.length}`}
+                  {demoMode
+                    ? "Unavailable (Demo)"
+                    : findingsStatus === "ok"
+                    ? `${reviewedFindingsCount} / ${findings.length}`
+                    : "—"}
                 </p>
               </div>
             </div>
@@ -595,11 +629,15 @@ export function InvestigationReportView({ caseId }: InvestigationReportViewProps
               number={3}
               id="sec-3"
               title="Evidence Inventory"
-              status={evidence.length > 0 ? "live" : "unavailable"}
+              status={statusFor(3)}
             />
-            {evidence.length === 0 ? (
+            {evidenceStatus !== "ok" ? (
               <p className="mt-3 text-xs text-slate-600">
-                No evidence records returned for this case.
+                Evidence inventory API is currently unavailable.
+              </p>
+            ) : evidence.length === 0 ? (
+              <p className="mt-3 text-xs text-slate-600">
+                Live API confirmed zero evidence records uploaded for this case.
               </p>
             ) : (
               <div className="mt-3 overflow-x-auto">
@@ -645,35 +683,47 @@ export function InvestigationReportView({ caseId }: InvestigationReportViewProps
               number={4}
               id="sec-4"
               title="Relevant Conversations"
-              status={messages.length > 0 ? "partial" : demoMode ? "demo" : "unavailable"}
+              status={statusFor(4)}
             />
-            {messages.length > 0 ? (
-              <div className="mt-3 space-y-2.5">
-                {messages.slice(0, 10).map((msg) => (
-                  <article
-                    key={msg.id}
-                    className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs"
-                  >
-                    <div className="mb-1.5 flex flex-wrap justify-between gap-2 text-slate-500">
-                      <span className="font-semibold text-slate-800">
-                        {msg.sender || "Unknown sender"}
-                      </span>
-                      <span>
-                        {msg.timestamp
-                          ? formatTimestamp(msg.timestamp, caseData?.tz)
-                          : "Time unavailable"}
-                      </span>
-                    </div>
-                    <MultilingualText text={msg.content} />
-                    <p className="mt-1.5 font-mono text-[11px] text-slate-500">
-                      Msg ID: {msg.id} &middot; Evidence:{" "}
-                      {msg.provenance.evidence?.original_filename ||
-                        msg.evidence_file_id ||
-                        "Unavailable"}
+            {messagesStatus === "ok" ? (
+              messages.length === 0 ? (
+                <p className="mt-3 text-xs text-slate-600">
+                  Live API confirmed zero extracted messages for this case.
+                </p>
+              ) : (
+                <div className="mt-3 space-y-2.5">
+                  {messages.slice(0, MESSAGES_DISPLAY_LIMIT).map((msg) => (
+                    <article
+                      key={msg.id}
+                      className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs"
+                    >
+                      <div className="mb-1.5 flex flex-wrap justify-between gap-2 text-slate-500">
+                        <span className="font-semibold text-slate-800">
+                          {msg.sender || "Unknown sender"}
+                        </span>
+                        <span>
+                          {msg.timestamp
+                            ? formatTimestamp(msg.timestamp, caseData?.tz)
+                            : "Time unavailable"}
+                        </span>
+                      </div>
+                      <MultilingualText text={msg.content} />
+                      <p className="mt-1.5 font-mono text-[11px] text-slate-500">
+                        Msg ID: {msg.id} &middot; Evidence:{" "}
+                        {msg.provenance.evidence?.original_filename ||
+                          msg.evidence_file_id ||
+                          "Unavailable"}
+                      </p>
+                    </article>
+                  ))}
+                  {messagesTotal > Math.min(messages.length, MESSAGES_DISPLAY_LIMIT) && (
+                    <p className="text-[11px] text-slate-500">
+                      Showing {Math.min(messages.length, MESSAGES_DISPLAY_LIMIT)} of{" "}
+                      {messagesTotal} total messages.
                     </p>
-                  </article>
-                ))}
-              </div>
+                  )}
+                </div>
+              )
             ) : demoMode ? (
               <div className="mt-3 space-y-2.5">
                 {DEMO_INDICATORS.flatMap((d) => d.supportingMessages).map((msg, idx) => (
@@ -694,7 +744,7 @@ export function InvestigationReportView({ caseId }: InvestigationReportViewProps
               </div>
             ) : (
               <p className="mt-3 text-xs text-slate-600">
-                No extracted messages returned from the API yet.
+                Extracted messages API is currently unavailable.
               </p>
             )}
           </section>
@@ -705,11 +755,15 @@ export function InvestigationReportView({ caseId }: InvestigationReportViewProps
               number={5}
               id="sec-5"
               title="Extracted Entities"
-              status={entities.length > 0 ? "live" : "unavailable"}
+              status={statusFor(5)}
             />
-            {entities.length === 0 ? (
+            {entitiesStatus !== "ok" ? (
               <p className="mt-3 text-xs text-slate-600">
-                No extracted entities available for this case.
+                Extracted entities API is currently unavailable.
+              </p>
+            ) : entities.length === 0 ? (
+              <p className="mt-3 text-xs text-slate-600">
+                Live API confirmed zero extracted entities for this case.
               </p>
             ) : (
               <div className="mt-3 overflow-x-auto">
@@ -723,7 +777,7 @@ export function InvestigationReportView({ caseId }: InvestigationReportViewProps
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200">
-                    {entities.slice(0, 20).map((ent) => (
+                    {entities.slice(0, ENTITIES_DISPLAY_LIMIT).map((ent) => (
                       <tr key={ent.id}>
                         <td className="px-3 py-2 font-mono font-semibold text-slate-700">
                           {ent.entity_type}
@@ -739,6 +793,12 @@ export function InvestigationReportView({ caseId }: InvestigationReportViewProps
                     ))}
                   </tbody>
                 </table>
+                {entitiesTotal > Math.min(entities.length, ENTITIES_DISPLAY_LIMIT) && (
+                  <p className="mt-2 text-[11px] text-slate-500">
+                    Showing {Math.min(entities.length, ENTITIES_DISPLAY_LIMIT)} of{" "}
+                    {entitiesTotal} total entities.
+                  </p>
+                )}
               </div>
             )}
           </section>
@@ -749,7 +809,7 @@ export function InvestigationReportView({ caseId }: InvestigationReportViewProps
               number={6}
               id="sec-6"
               title="Relationship Graph"
-              status={relationshipLinks.length > 0 ? "partial" : "unavailable"}
+              status={statusFor(6)}
             />
             <p className="mt-2 text-xs text-slate-600">
               Visual graph rendering is owned by another developer&apos;s module. When
@@ -780,35 +840,49 @@ export function InvestigationReportView({ caseId }: InvestigationReportViewProps
               number={7}
               id="sec-7"
               title="Investigation Timeline"
-              status={timeline.length > 0 ? "live" : "unavailable"}
+              status={statusFor(7)}
             />
-            {timeline.length === 0 ? (
+            {timelineStatus !== "ok" ? (
               <p className="mt-3 text-xs text-slate-600">
-                No timeline events available for this case.
+                Timeline API is currently unavailable.
+              </p>
+            ) : timeline.length === 0 ? (
+              <p className="mt-3 text-xs text-slate-600">
+                Live API confirmed zero timeline events for this case.
               </p>
             ) : (
-              <ol className="mt-3 space-y-2 text-xs">
-                {timeline.slice(0, 20).map((ev) => (
-                  <li
-                    key={ev.id}
-                    className="rounded-lg border border-slate-200 bg-slate-50 p-3"
-                  >
-                    <div className="flex flex-wrap justify-between gap-2">
-                      <span className="font-mono font-semibold text-slate-800">
-                        {ev.event_type}
-                      </span>
-                      <span className="text-slate-500">
-                        {formatTimestamp(ev.event_time, caseData?.tz)}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-slate-700">{ev.description}</p>
-                    <p className="mt-1 font-mono text-[11px] text-slate-500">
-                      Event ID: {ev.id} &middot; Evidence:{" "}
-                      {ev.evidence?.original_filename || ev.evidence_file_id || "Unavailable"}
-                    </p>
-                  </li>
-                ))}
-              </ol>
+              <div className="mt-3 space-y-2">
+                <ol className="space-y-2 text-xs">
+                  {timeline.slice(0, TIMELINE_DISPLAY_LIMIT).map((ev) => (
+                    <li
+                      key={ev.id}
+                      className="rounded-lg border border-slate-200 bg-slate-50 p-3"
+                    >
+                      <div className="flex flex-wrap justify-between gap-2">
+                        <span className="font-mono font-semibold text-slate-800">
+                          {ev.event_type}
+                        </span>
+                        <span className="text-slate-500">
+                          {formatTimestamp(ev.event_time, caseData?.tz)}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-slate-700">{ev.description}</p>
+                      <p className="mt-1 font-mono text-[11px] text-slate-500">
+                        Event ID: {ev.id} &middot; Evidence:{" "}
+                        {ev.evidence?.original_filename ||
+                          ev.evidence_file_id ||
+                          "Unavailable"}
+                      </p>
+                    </li>
+                  ))}
+                </ol>
+                {timelineTotal > Math.min(timeline.length, TIMELINE_DISPLAY_LIMIT) && (
+                  <p className="text-[11px] text-slate-500">
+                    Showing {Math.min(timeline.length, TIMELINE_DISPLAY_LIMIT)} of{" "}
+                    {timelineTotal} total timeline events.
+                  </p>
+                )}
+              </div>
             )}
           </section>
 
@@ -818,7 +892,7 @@ export function InvestigationReportView({ caseId }: InvestigationReportViewProps
               number={8}
               id="sec-8"
               title="Indicator Analysis"
-              status={demoMode ? "demo" : findings.length > 0 ? "live" : "unavailable"}
+              status={statusFor(8)}
             />
             <p className="mt-2 text-xs text-slate-600">
               {INDICATOR_NON_PROOF_DISCLAIMER}{" "}
@@ -844,9 +918,13 @@ export function InvestigationReportView({ caseId }: InvestigationReportViewProps
                   </div>
                 ))}
               </div>
+            ) : findingsStatus !== "ok" ? (
+              <p className="mt-3 text-xs text-slate-600">
+                Findings API is currently unavailable.
+              </p>
             ) : findings.length === 0 ? (
               <p className="mt-3 text-xs text-slate-600">
-                No deterministic rule-engine findings returned for this case.
+                Live API confirmed zero deterministic rule-engine findings for this case.
               </p>
             ) : (
               <div className="mt-3 space-y-2">
@@ -879,11 +957,9 @@ export function InvestigationReportView({ caseId }: InvestigationReportViewProps
               number={9}
               id="sec-9"
               title="ML Stage Findings"
-              status={demoMode ? "demo" : "unavailable"}
+              status={statusFor(9)}
             />
-            <p className="mt-2 text-xs text-slate-600">
-              {AI_NON_AUTHORITY_DISCLAIMER}
-            </p>
+            <p className="mt-2 text-xs text-slate-600">{AI_NON_AUTHORITY_DISCLAIMER}</p>
             {demoMode ? (
               <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
                 {DEMO_ML_STAGES.map((stage) => {
@@ -920,11 +996,20 @@ export function InvestigationReportView({ caseId }: InvestigationReportViewProps
               number={10}
               id="sec-10"
               title="Human Review Decisions"
-              status={findings.length > 0 ? "live" : "unavailable"}
+              status={statusFor(10)}
             />
-            {findings.length === 0 ? (
+            {demoMode ? (
+              <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950">
+                Demo preview mode does not include official backend human review
+                decisions. Exit Demo Preview to inspect live backend review records.
+              </p>
+            ) : findingsStatus !== "ok" ? (
               <p className="mt-3 text-xs text-slate-600">
-                No backend human review records available for this case.
+                Backend human review decisions are currently unavailable.
+              </p>
+            ) : findings.length === 0 ? (
+              <p className="mt-3 text-xs text-slate-600">
+                Live API confirmed zero findings awaiting or holding review decisions.
               </p>
             ) : (
               <div className="mt-3 overflow-x-auto">
@@ -974,7 +1059,7 @@ export function InvestigationReportView({ caseId }: InvestigationReportViewProps
               number={11}
               id="sec-11"
               title="Chain-of-Custody Summary"
-              status={Object.keys(custodyChecks).length > 0 ? "live" : "unavailable"}
+              status={statusFor(11)}
             />
             {Object.keys(custodyChecks).length === 0 ? (
               <p className="mt-3 text-xs text-slate-600">
@@ -991,7 +1076,11 @@ export function InvestigationReportView({ caseId }: InvestigationReportViewProps
               <div className="mt-3 space-y-2 text-xs">
                 <p className="text-slate-700">
                   Verified chains: <strong>{custodyValidCount}</strong> valid out of{" "}
-                  <strong>{Object.keys(custodyChecks).length}</strong> checked.
+                  <strong>{Object.keys(custodyChecks).length}</strong> checked
+                  {evidence.length > Object.keys(custodyChecks).length
+                    ? ` (${evidence.length} total evidence files)`
+                    : ""}
+                  .
                 </p>
                 {Object.values(custodyChecks).map((res) => (
                   <div
@@ -1024,7 +1113,7 @@ export function InvestigationReportView({ caseId }: InvestigationReportViewProps
               number={12}
               id="sec-12"
               title="Limitations & Investigator Notes"
-              status="partial"
+              status={statusFor(12)}
             />
             <ul className="mt-3 list-disc space-y-1 pl-5 text-xs leading-relaxed text-slate-700">
               <li>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCurrentRole } from "@/components/AppShell";
 import {
   CategoryBadge,
@@ -32,12 +32,17 @@ import type {
   LocalReviewHistoryEntry,
   MlStagePrediction,
 } from "@/lib/investigation-analysis/localTypes";
+import {
+  canSubmitBackendReview,
+  canTransitionLiveFinding,
+  createLatestRequestGuard,
+  validateReviewAction,
+} from "@/lib/investigation-analysis/logic";
 import type {
   ApprovedIndicatorCategory,
   CaseItem,
   FindingRead,
   FindingReviewStatus,
-  ReviewTargetStatus,
 } from "@/lib/types";
 import { EmptyUnavailableState, LoadingState } from "./EmptyUnavailableState";
 import { EvidenceSourceDrawer } from "./EvidenceSourceDrawer";
@@ -52,34 +57,15 @@ type ReviewQueueItem =
   | { kind: "demo_indicator"; id: string; fixture: DemoIndicatorFixture }
   | { kind: "ml_stage"; id: string; prediction: MlStagePrediction };
 
-function decisionToBackendStatus(choice: HumanDecisionChoice): ReviewTargetStatus {
-  if (choice === "confirm") return "accepted";
-  if (choice === "reject") return "rejected";
-  return "needs_review";
-}
-
 function decisionLabel(choice: HumanDecisionChoice): string {
   if (choice === "confirm") return "Confirm";
   if (choice === "reject") return "Reject";
   return "Mark Uncertain";
 }
 
-function canTransitionLiveFinding(
-  currentStatus: string,
-  target: ReviewTargetStatus
-): boolean {
-  if (currentStatus === "pending") {
-    return target === "accepted" || target === "rejected" || target === "needs_review";
-  }
-  if (currentStatus === "needs_review") {
-    return target === "accepted" || target === "rejected";
-  }
-  return false;
-}
-
 export function HumanReviewView({ caseId }: HumanReviewViewProps) {
   const role = useCurrentRole();
-  const canWriteLive = role === "admin" || role === "investigator";
+  const canWriteLive = canSubmitBackendReview(role);
 
   const [caseData, setCaseData] = useState<CaseItem | null>(null);
   const [liveFindings, setLiveFindings] = useState<FindingRead[]>([]);
@@ -95,14 +81,17 @@ export function HumanReviewView({ caseId }: HumanReviewViewProps) {
     text: string;
   } | null>(null);
 
-  // Local-only frontend state for Demo Mode & ML Stage reviews (never saved to backend)
   const [localDecisions, setLocalDecisions] = useState<
     Record<string, LocalAdjudicationState>
   >({});
   const [localHistory, setLocalHistory] = useState<LocalReviewHistoryEntry[]>([]);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
+  const loadGuardRef = useRef(createLatestRequestGuard());
+  const mutationGuardRef = useRef(createLatestRequestGuard());
+
   const loadData = useCallback(async () => {
+    const requestId = loadGuardRef.current.next();
     setLoading(true);
     setErrorMessage(null);
     try {
@@ -110,25 +99,44 @@ export function HumanReviewView({ caseId }: HumanReviewViewProps) {
         api<CaseItem>(`/api/v1/cases/${encodeURIComponent(caseId)}`),
         listFindings(caseId, { limit: 200, offset: 0 }),
       ]);
+      if (!loadGuardRef.current.isLatest(requestId)) return;
       setCaseData(c);
       setLiveFindings(f.items);
     } catch (err) {
+      if (!loadGuardRef.current.isLatest(requestId)) return;
       const classified = classifyApiError(
         err,
         "Unable to load findings for review from the backend API."
       );
+      setCaseData(null);
       setErrorMessage(classified.message);
       setLiveFindings([]);
     } finally {
-      setLoading(false);
+      if (loadGuardRef.current.isLatest(requestId)) {
+        setLoading(false);
+      }
     }
   }, [caseId]);
 
   useEffect(() => {
+    const loadGuard = loadGuardRef.current;
+    const mutationGuard = mutationGuardRef.current;
+    setCaseData(null);
+    setLiveFindings([]);
+    setSelectedId(null);
+    setNoteInput("");
+    setFeedback(null);
+    setLocalDecisions({});
+    setLocalHistory([]);
+    setDrawerOpen(false);
+    setSubmitting(false);
     void loadData();
+    return () => {
+      loadGuard.invalidate();
+      mutationGuard.invalidate();
+    };
   }, [loadData]);
 
-  // Build separate queues so demo data never mixes with real backend records
   const queueItems: ReviewQueueItem[] = useMemo(() => {
     if (demoMode) {
       const indicators: ReviewQueueItem[] = DEMO_INDICATORS.filter((d) => d.triggered).map(
@@ -173,7 +181,6 @@ export function HumanReviewView({ caseId }: HumanReviewViewProps) {
     return [...liveItems, ...unavailableStages];
   }, [demoMode, liveFindings]);
 
-  // Ensure selected item always points to an item in the active queue
   const selectedItem = useMemo(() => {
     if (selectedId) {
       const match = queueItems.find((item) => item.id === selectedId);
@@ -187,41 +194,37 @@ export function HumanReviewView({ caseId }: HumanReviewViewProps) {
     setFeedback(null);
     const trimmedNote = noteInput.trim();
 
-    if (choice === "reject" && !trimmedNote) {
+    const validation = validateReviewAction({
+      isLiveFinding: selectedItem.kind === "live_indicator",
+      role,
+      currentStatus:
+        selectedItem.kind === "live_indicator"
+          ? selectedItem.finding.review_status
+          : undefined,
+      choice,
+      note: trimmedNote,
+    });
+
+    if (!validation.allowed) {
       setFeedback({
         tone: "error",
-        text: "Please enter a brief investigator note explaining why this item is rejected.",
+        text: validation.reason || "This review action is not allowed.",
       });
       return;
     }
 
-    // Live indicator review -> real backend API call
     if (selectedItem.kind === "live_indicator") {
-      if (!canWriteLive) {
-        setFeedback({
-          tone: "error",
-          text: "Your current role is read-only and cannot submit backend reviews.",
-        });
-        return;
-      }
-
-      const targetStatus = decisionToBackendStatus(choice);
-      if (!canTransitionLiveFinding(selectedItem.finding.review_status, targetStatus)) {
-        setFeedback({
-          tone: "error",
-          text: `Status '${selectedItem.finding.review_status}' cannot transition to '${targetStatus}' under the backend review workflow.`,
-        });
-        return;
-      }
-
+      const mutationId = mutationGuardRef.current.next();
+      const targetFindingId = selectedItem.finding.id;
       setSubmitting(true);
       try {
-        const updated = await submitFindingReview(caseId, selectedItem.finding.id, {
-          status: targetStatus,
+        const updated = await submitFindingReview(caseId, targetFindingId, {
+          status: validation.targetStatus,
           notes: trimmedNote || undefined,
           expected_status: selectedItem.finding.review_status as FindingReviewStatus,
           expected_updated_at: selectedItem.finding.updated_at,
         });
+        if (!mutationGuardRef.current.isLatest(mutationId)) return;
         setLiveFindings((prev) =>
           prev.map((item) => (item.id === updated.id ? updated : item))
         );
@@ -231,15 +234,17 @@ export function HumanReviewView({ caseId }: HumanReviewViewProps) {
           text: `Saved to backend: finding marked '${updated.review_status}'.`,
         });
       } catch (err) {
+        if (!mutationGuardRef.current.isLatest(mutationId)) return;
         const classified = classifyApiError(err, "Failed to submit finding review.");
         setFeedback({ tone: "error", text: classified.message });
       } finally {
-        setSubmitting(false);
+        if (mutationGuardRef.current.isLatest(mutationId)) {
+          setSubmitting(false);
+        }
       }
       return;
     }
 
-    // Demo indicator or ML stage -> strictly local frontend state only
     const nowIso = new Date().toISOString();
     const labelText =
       selectedItem.kind === "demo_indicator"
@@ -370,6 +375,9 @@ export function HumanReviewView({ caseId }: HumanReviewViewProps) {
             <button
               type="button"
               onClick={() => {
+                mutationGuardRef.current.invalidate();
+                setSubmitting(false);
+                setDrawerOpen(false);
                 setDemoMode((cur) => !cur);
                 setSelectedId(null);
                 setFeedback(null);
@@ -394,7 +402,6 @@ export function HumanReviewView({ caseId }: HumanReviewViewProps) {
         }
       />
 
-      {/* Persistence transparency note */}
       <div
         role="note"
         className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-950"
@@ -442,9 +449,7 @@ export function HumanReviewView({ caseId }: HumanReviewViewProps) {
             />
           )}
 
-          {/* Split queue + detail workspace */}
           <div className="grid gap-5 lg:grid-cols-12">
-            {/* Left Queue */}
             <aside className="space-y-2 lg:col-span-4">
               <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-xs">
                 <div className="flex items-center justify-between px-1 pb-2">
@@ -529,7 +534,6 @@ export function HumanReviewView({ caseId }: HumanReviewViewProps) {
               </div>
             </aside>
 
-            {/* Right Detail & Decision Panel */}
             <section className="space-y-4 lg:col-span-8">
               {!selectedItem ? (
                 <EmptyUnavailableState
@@ -538,7 +542,6 @@ export function HumanReviewView({ caseId }: HumanReviewViewProps) {
                 />
               ) : (
                 <>
-                  {/* Header Card */}
                   <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="space-y-1.5">
@@ -609,7 +612,6 @@ export function HumanReviewView({ caseId }: HumanReviewViewProps) {
                       </button>
                     </div>
 
-                    {/* Three Distinct Columns: Model Output | Human Decision | Adjudicated Result */}
                     <div className="mt-4 grid gap-3 md:grid-cols-3">
                       <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
                         <p className="font-semibold uppercase tracking-wide text-slate-500">
@@ -718,7 +720,6 @@ export function HumanReviewView({ caseId }: HumanReviewViewProps) {
                     </div>
                   </div>
 
-                  {/* Decision Controls */}
                   <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
                     <h3 className="text-sm font-semibold text-slate-900">
                       Record Investigator Decision
@@ -817,7 +818,6 @@ export function HumanReviewView({ caseId }: HumanReviewViewProps) {
                     )}
                   </div>
 
-                  {/* Review History */}
                   <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
                     <h3 className="text-sm font-semibold text-slate-900">
                       Review History

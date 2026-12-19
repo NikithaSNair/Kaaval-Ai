@@ -243,6 +243,47 @@ function CaseDetailContent() {
         </div>
       )}
 
+      {/* Investigation Analysis Modules */}
+      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-semibold text-slate-900">
+              Investigation Analysis
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Open case-scoped indicator findings, ML stage status, human review, or the
+              draft report preview.
+            </p>
+          </div>
+        </div>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          <Link
+            href={`/cases/${encodeURIComponent(caseId)}/investigation/indicators`}
+            className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-800 hover:border-slate-300 hover:bg-slate-100"
+          >
+            Indicator Analysis &rarr;
+          </Link>
+          <Link
+            href={`/cases/${encodeURIComponent(caseId)}/investigation/stage-analysis`}
+            className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-800 hover:border-slate-300 hover:bg-slate-100"
+          >
+            ML Stage Analysis &rarr;
+          </Link>
+          <Link
+            href={`/cases/${encodeURIComponent(caseId)}/investigation/review`}
+            className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-800 hover:border-slate-300 hover:bg-slate-100"
+          >
+            Human Review &rarr;
+          </Link>
+          <Link
+            href={`/cases/${encodeURIComponent(caseId)}/investigation/reports`}
+            className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-800 hover:border-slate-300 hover:bg-slate-100"
+          >
+            Investigation Reports &rarr;
+          </Link>
+        </div>
+      </section>
+
       {/* Job Statuses */}
       <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
         <div className="flex items-center justify-between">

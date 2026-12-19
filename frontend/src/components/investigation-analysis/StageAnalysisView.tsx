@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { classifyApiError } from "@/lib/investigationApi";
 import {
@@ -14,6 +14,7 @@ import type {
   MlStageLabel,
   MlStagePrediction,
 } from "@/lib/investigation-analysis/localTypes";
+import { createLatestRequestGuard } from "@/lib/investigation-analysis/logic";
 import type { CaseItem } from "@/lib/types";
 import { EmptyUnavailableState, LoadingState } from "./EmptyUnavailableState";
 import { EvidenceSourceDrawer } from "./EvidenceSourceDrawer";
@@ -38,29 +39,42 @@ export function StageAnalysisView({ caseId }: StageAnalysisViewProps) {
   const [labelFilter, setLabelFilter] = useState<"all" | MlStageLabel>("all");
   const [drawerStage, setDrawerStage] = useState<MlStagePrediction | null>(null);
 
+  const requestGuardRef = useRef(createLatestRequestGuard());
+
   const loadCase = useCallback(async () => {
+    const requestId = requestGuardRef.current.next();
     setLoadingCase(true);
     setCaseError(null);
     try {
       const c = await api<CaseItem>(`/api/v1/cases/${encodeURIComponent(caseId)}`);
+      if (!requestGuardRef.current.isLatest(requestId)) return;
       setCaseData(c);
     } catch (err) {
+      if (!requestGuardRef.current.isLatest(requestId)) return;
       const classified = classifyApiError(
         err,
         "Unable to load case details from the backend API."
       );
+      setCaseData(null);
       setCaseError(classified.message);
     } finally {
-      setLoadingCase(false);
+      if (requestGuardRef.current.isLatest(requestId)) {
+        setLoadingCase(false);
+      }
     }
   }, [caseId]);
 
   useEffect(() => {
+    const guard = requestGuardRef.current;
+    setCaseData(null);
+    setCaseError(null);
+    setDrawerStage(null);
     void loadCase();
+    return () => {
+      guard.invalidate();
+    };
   }, [loadCase]);
 
-  // Real ML stage predictions do not have a backend endpoint yet.
-  // Never fabricate live predictions: represent unavailable stages honestly as `unknown`.
   const unavailableStages: readonly MlStagePrediction[] = useMemo(
     () =>
       APPROVED_ML_STAGES.map((def) => ({
@@ -106,7 +120,10 @@ export function StageAnalysisView({ caseId }: StageAnalysisViewProps) {
           <>
             <button
               type="button"
-              onClick={() => setDemoMode((cur) => !cur)}
+              onClick={() => {
+                setDrawerStage(null);
+                setDemoMode((cur) => !cur);
+              }}
               className={`rounded-lg border px-3 py-2 text-xs font-semibold transition ${
                 demoMode
                   ? "border-amber-400 bg-amber-100 text-amber-950 hover:bg-amber-200"
@@ -127,7 +144,6 @@ export function StageAnalysisView({ caseId }: StageAnalysisViewProps) {
         }
       />
 
-      {/* AI advisory disclaimer */}
       <div
         role="note"
         className="rounded-xl border border-slate-300 bg-white px-4 py-3 text-xs leading-relaxed text-slate-700 shadow-xs"
@@ -143,7 +159,6 @@ export function StageAnalysisView({ caseId }: StageAnalysisViewProps) {
         .
       </div>
 
-      {/* Explicit Unavailable Banner when not in Demo Mode */}
       {!demoMode && (
         <EmptyUnavailableState
           tone="unavailable"
@@ -152,7 +167,10 @@ export function StageAnalysisView({ caseId }: StageAnalysisViewProps) {
           action={
             <button
               type="button"
-              onClick={() => setDemoMode(true)}
+              onClick={() => {
+                setDrawerStage(null);
+                setDemoMode(true);
+              }}
               className="rounded-lg border border-amber-400 bg-amber-100 px-3 py-2 text-xs font-semibold text-amber-950 hover:bg-amber-200"
             >
               Preview Demo Fixture
@@ -161,7 +179,6 @@ export function StageAnalysisView({ caseId }: StageAnalysisViewProps) {
         />
       )}
 
-      {/* Case metadata notice (non-blocking if backend offline) */}
       {loadingCase && <LoadingState label="Checking case context from backend API..." />}
       {!loadingCase && caseError && (
         <div
@@ -173,7 +190,6 @@ export function StageAnalysisView({ caseId }: StageAnalysisViewProps) {
         </div>
       )}
 
-      {/* 4-Label Semantic Legend (never confuse unknown or not_applicable with absent) */}
       <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-semibold text-slate-900">
@@ -219,7 +235,6 @@ export function StageAnalysisView({ caseId }: StageAnalysisViewProps) {
         </div>
       </section>
 
-      {/* Five Stage Cards */}
       <section className="space-y-4">
         {visibleStages.length === 0 ? (
           <EmptyUnavailableState
@@ -272,7 +287,6 @@ export function StageAnalysisView({ caseId }: StageAnalysisViewProps) {
                   )}
                 </div>
 
-                {/* Clear Side-by-Side Separation: AI Prediction vs Human Review */}
                 <div className="mt-4 grid gap-3 md:grid-cols-2">
                   <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5 text-xs">
                     <p className="font-semibold uppercase tracking-wide text-slate-500">
@@ -285,7 +299,8 @@ export function StageAnalysisView({ caseId }: StageAnalysisViewProps) {
                         {meta.label}
                       </span>
                       <span className="text-slate-600">
-                        Confidence: <span className="font-medium text-slate-800">{confidenceDisplay}</span>
+                        Confidence:{" "}
+                        <span className="font-medium text-slate-800">{confidenceDisplay}</span>
                       </span>
                     </div>
                     {prediction?.uncertaintyNote && (

@@ -1,4 +1,4 @@
-import type { ApprovedIndicatorCategory, FindingReviewStatus } from "@/lib/types";
+import type { ApprovedIndicatorCategory, FindingReviewStatus } from "../types";
 
 export type MlStageKey =
   | "trust"

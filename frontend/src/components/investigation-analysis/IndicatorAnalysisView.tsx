@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CategoryBadge,
   formatTimestamp,
@@ -18,6 +18,7 @@ import {
 } from "@/lib/investigation-analysis/constants";
 import { DEMO_INDICATORS } from "@/lib/investigation-analysis/demoFixtures";
 import type { DemoIndicatorFixture } from "@/lib/investigation-analysis/localTypes";
+import { createLatestRequestGuard } from "@/lib/investigation-analysis/logic";
 import type {
   ApprovedIndicatorCategory,
   CaseItem,
@@ -47,16 +48,16 @@ export function IndicatorAnalysisView({ caseId }: IndicatorAnalysisViewProps) {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [demoMode, setDemoMode] = useState(false);
 
-  // Filters
   const [searchQuery, setSearchQuery] = useState("");
   const [triggerFilter, setTriggerFilter] = useState<TriggerFilter>("all");
   const [reviewFilter, setReviewFilter] = useState<"all" | FindingReviewStatus>("all");
   const [staleOnly, setStaleOnly] = useState(false);
-
-  // Evidence inspection drawer
   const [drawerTarget, setDrawerTarget] = useState<DrawerTarget>(null);
 
+  const requestGuardRef = useRef(createLatestRequestGuard());
+
   const loadData = useCallback(async () => {
+    const requestId = requestGuardRef.current.next();
     setLoading(true);
     setErrorMessage(null);
     try {
@@ -64,27 +65,41 @@ export function IndicatorAnalysisView({ caseId }: IndicatorAnalysisViewProps) {
         api<CaseItem>(`/api/v1/cases/${encodeURIComponent(caseId)}`),
         listFindings(caseId, { limit: 200, offset: 0 }),
       ]);
+      if (!requestGuardRef.current.isLatest(requestId)) return;
       setCaseData(caseRes);
       setFindings(findingsRes.items);
       setTotalFindings(findingsRes.total);
     } catch (err) {
+      if (!requestGuardRef.current.isLatest(requestId)) return;
       const classified = classifyApiError(
         err,
         "Unable to load deterministic indicator findings from the backend API."
       );
       setErrorMessage(classified.message);
+      setCaseData(null);
       setFindings([]);
       setTotalFindings(0);
     } finally {
-      setLoading(false);
+      if (requestGuardRef.current.isLatest(requestId)) {
+        setLoading(false);
+      }
     }
   }, [caseId]);
 
   useEffect(() => {
+    const guard = requestGuardRef.current;
+    // Clear previous case state immediately when caseId changes
+    setCaseData(null);
+    setFindings([]);
+    setTotalFindings(0);
+    setDrawerTarget(null);
+    setErrorMessage(null);
     void loadData();
+    return () => {
+      guard.invalidate();
+    };
   }, [loadData]);
 
-  // Group real findings strictly by the 7 approved categories
   const liveByCategory = useMemo(() => {
     const map = new Map<ApprovedIndicatorCategory, FindingRead[]>();
     for (const item of APPROVED_INDICATORS) {
@@ -99,7 +114,6 @@ export function IndicatorAnalysisView({ caseId }: IndicatorAnalysisViewProps) {
     return map;
   }, [findings]);
 
-  // Filter live categories
   const visibleLiveRows = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return APPROVED_INDICATORS.map((def) => {
@@ -139,7 +153,6 @@ export function IndicatorAnalysisView({ caseId }: IndicatorAnalysisViewProps) {
     });
   }, [liveByCategory, reviewFilter, searchQuery, staleOnly, triggerFilter]);
 
-  // Filter demo rows (kept strictly separate from live data)
   const visibleDemoRows = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return APPROVED_INDICATORS.map((def) => {
@@ -186,7 +199,10 @@ export function IndicatorAnalysisView({ caseId }: IndicatorAnalysisViewProps) {
           <>
             <button
               type="button"
-              onClick={() => setDemoMode((cur) => !cur)}
+              onClick={() => {
+                setDrawerTarget(null);
+                setDemoMode((cur) => !cur);
+              }}
               className={`rounded-lg border px-3 py-2 text-xs font-semibold transition ${
                 demoMode
                   ? "border-amber-400 bg-amber-100 text-amber-950 hover:bg-amber-200"
@@ -207,7 +223,6 @@ export function IndicatorAnalysisView({ caseId }: IndicatorAnalysisViewProps) {
         }
       />
 
-      {/* Non-proof legal/investigative disclaimer */}
       <div
         role="note"
         className="rounded-xl border border-slate-300 bg-white px-4 py-3 text-xs leading-relaxed text-slate-700 shadow-xs"
@@ -216,7 +231,6 @@ export function IndicatorAnalysisView({ caseId }: IndicatorAnalysisViewProps) {
         {INDICATOR_NON_PROOF_DISCLAIMER}
       </div>
 
-      {/* Summary Cards */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
           <p className="text-xs font-medium text-slate-500">Approved Rule Categories</p>
@@ -231,7 +245,11 @@ export function IndicatorAnalysisView({ caseId }: IndicatorAnalysisViewProps) {
             {demoMode ? "Triggered (Demo)" : "Categories Triggered"}
           </p>
           <p className="mt-1 text-2xl font-bold text-slate-900">
-            {demoMode ? demoTriggeredCount : loading || errorMessage ? "—" : liveTriggeredCategoryCount}
+            {demoMode
+              ? demoTriggeredCount
+              : loading || errorMessage
+              ? "—"
+              : liveTriggeredCategoryCount}
           </p>
           <p className="mt-0.5 text-[11px] text-slate-500">
             {demoMode ? "Synthetic preview only" : "Out of 7 categories"}
@@ -259,7 +277,6 @@ export function IndicatorAnalysisView({ caseId }: IndicatorAnalysisViewProps) {
         </div>
       </div>
 
-      {/* Filters */}
       <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
         <div className="grid gap-3 md:grid-cols-4">
           <div>
@@ -347,7 +364,6 @@ export function IndicatorAnalysisView({ caseId }: IndicatorAnalysisViewProps) {
         </div>
       </section>
 
-      {/* Main Content */}
       {demoMode ? (
         <section className="space-y-4">
           {visibleDemoRows.length === 0 ? (
@@ -441,7 +457,10 @@ export function IndicatorAnalysisView({ caseId }: IndicatorAnalysisViewProps) {
               </button>
               <button
                 type="button"
-                onClick={() => setDemoMode(true)}
+                onClick={() => {
+                  setDrawerTarget(null);
+                  setDemoMode(true);
+                }}
                 className="rounded-lg border border-amber-400 bg-amber-100 px-3 py-2 text-xs font-semibold text-amber-950 hover:bg-amber-200"
               >
                 Preview Demo Fixture
@@ -451,6 +470,16 @@ export function IndicatorAnalysisView({ caseId }: IndicatorAnalysisViewProps) {
         />
       ) : (
         <section className="space-y-4">
+          {totalFindings > findings.length && (
+            <div
+              role="note"
+              className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-xs text-sky-900"
+            >
+              Showing the first {findings.length} of {totalFindings} returned findings for
+              this case.
+            </div>
+          )}
+
           {findings.length === 0 && (
             <EmptyUnavailableState
               tone="unavailable"
@@ -496,9 +525,7 @@ export function IndicatorAnalysisView({ caseId }: IndicatorAnalysisViewProps) {
                               : "border-slate-200 bg-slate-100 text-slate-600"
                           }`}
                         >
-                          {triggered
-                            ? `Triggered (${allForDef.length})`
-                            : "Not Triggered"}
+                          {triggered ? `Triggered (${allForDef.length})` : "Not Triggered"}
                         </span>
                       </div>
                       <h2 className="text-base font-semibold text-slate-900">{def.title}</h2>
@@ -592,7 +619,6 @@ export function IndicatorAnalysisView({ caseId }: IndicatorAnalysisViewProps) {
         </section>
       )}
 
-      {/* Evidence Drawer */}
       <EvidenceSourceDrawer
         open={drawerTarget !== null}
         onClose={() => setDrawerTarget(null)}
