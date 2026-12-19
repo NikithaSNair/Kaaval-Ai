@@ -583,10 +583,95 @@ export function InvestigationReportView({ caseId }: InvestigationReportViewProps
               status={statusFor(2)}
             />
             <p className="mt-3 text-xs leading-relaxed text-slate-600">
-              This summary reports factual record counts returned by the API only. It
-              does <strong>not</strong> generate automated legal conclusions or
-              determinations of wrongdoing.
-            </p>
+           {demoMode ? (
+             <>
+               This summary combines live API counts (Evidence Files and Messages
+               Total, when loaded) with{" "}
+               <strong>synthetic demo fixture counts</strong> (marked{" "}
+               <span className="font-semibold">(Demo)</span>). Demo fixture records
+               are NOT real case evidence and do <strong>not</strong> represent
+               findings or legal conclusions.
+             </>
+           ) : (
+             <>
+               This summary reports factual counts returned by the live backend API
+               only. It does <strong>not</strong> include demo fixture records or
+               generate automated legal conclusions or determinations of wrongdoing.
+             </>
+           )}
+         </p>
+            <p className="mt-3 text-xs leading-relaxed text-slate-600">
+           {demoMode ? (
+             <>
+               This summary combines live API counts (Evidence Files and Messages
+               Total, when loaded) with{" "}
+               <strong>synthetic demo fixture counts</strong> (marked{" "}
+               <span className="font-semibold">(Demo)</span>). Demo fixture records
+               are NOT real case evidence and do <strong>not</strong> represent
+               findings or legal conclusions.
+             </>
+           ) : (
+             <>
+               This summary reports factual counts returned by the live backend API
+               only. It does <strong>not</strong> include demo fixture records or
+               generate automated legal conclusions or determinations of wrongdoing.
+             </>
+           )}
+         </p>
+            <p className="mt-3 text-xs leading-relaxed text-slate-600">
+           {demoMode ? (
+             <>
+               This summary combines live API counts (Evidence Files and Messages
+               Total, when loaded) with{" "}
+               <strong>synthetic demo fixture counts</strong> (marked{" "}
+               <span className="font-semibold">(Demo)</span>). Demo fixture records
+               are NOT real case evidence and do <strong>not</strong> represent
+               findings or legal conclusions.
+             </>
+           ) : (
+             <>
+               This summary reports factual counts returned by the live backend API
+               only. It does <strong>not</strong> include demo fixture records or
+               generate automated legal conclusions or determinations of wrongdoing.
+             </>
+           )}
+         </p>
+            <p className="mt-3 text-xs leading-relaxed text-slate-600">
+           {demoMode ? (
+             <>
+               This summary combines live API counts (Evidence Files and Messages
+               Total, when loaded) with{" "}
+               <strong>synthetic demo fixture counts</strong> (marked{" "}
+               <span className="font-semibold">(Demo)</span>). Demo fixture records
+               are NOT real case evidence and do <strong>not</strong> represent
+               findings or legal conclusions.
+             </>
+           ) : (
+             <>
+               This summary reports factual counts returned by the live backend API
+               only. It does <strong>not</strong> include demo fixture records or
+               generate automated legal conclusions or determinations of wrongdoing.
+             </>
+           )}
+         </p>
+            <p className="mt-3 text-xs leading-relaxed text-slate-600">
+           {demoMode ? (
+             <>
+               This summary combines live API counts (Evidence Files and Messages
+               Total, when loaded) with{" "}
+               <strong>synthetic demo fixture counts</strong> (marked{" "}
+               <span className="font-semibold">(Demo)</span>). Demo fixture records
+               are NOT real case evidence and do <strong>not</strong> represent
+               findings or legal conclusions.
+             </>
+           ) : (
+             <>
+               This summary reports factual counts returned by the live backend API
+               only. It does <strong>not</strong> include demo fixture records or
+               generate automated legal conclusions or determinations of wrongdoing.
+             </>
+           )}
+         </p>
             <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
                 <p className="text-slate-500">Evidence Files</p>

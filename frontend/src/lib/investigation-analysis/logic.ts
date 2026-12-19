@@ -371,6 +371,10 @@ export function buildDraftReportExportPayload(input: DraftReportExportInput) {
       : "DRAFT_CLIENT_PREVIEW_NOT_OFFICIAL_FORENSIC_REPORT",
     is_official_forensic_report: false,
     contains_demo_data: input.demoMode,
+    demo_fixture_is_real_case_evidence: input.demoMode ? false : null,
+    demo_data_notice: input.demoMode
+      ? "Demo fixture records (DEMO-FIXTURE-* IDs) in this export are synthetic preview data and are NOT real case evidence, even when case_details reflects a real case record."
+      : null,
     exported_at: input.exportedAt,
     case_id: input.caseId,
     disclaimer: input.disclaimer,

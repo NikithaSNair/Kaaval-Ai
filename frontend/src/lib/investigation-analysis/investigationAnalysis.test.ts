@@ -184,6 +184,8 @@ test("draft report export keeps live and demo datasets strictly separated", () =
 
   assert.equal(liveExport.is_official_forensic_report, false);
   assert.equal(liveExport.contains_demo_data, false);
+  assert.equal(liveExport.demo_fixture_is_real_case_evidence, null);
+assert.equal(liveExport.demo_data_notice, null);
   assert.equal(liveExport.export_type, "DRAFT_CLIENT_PREVIEW_NOT_OFFICIAL_FORENSIC_REPORT");
   assert.equal(liveExport.indicator_findings_demo.length, 0);
   assert.equal(liveExport.ml_stages_live, null);
@@ -211,6 +213,8 @@ test("draft report export keeps live and demo datasets strictly separated", () =
 
   assert.equal(demoExport.is_official_forensic_report, false);
   assert.equal(demoExport.contains_demo_data, true);
+  assert.equal(demoExport.demo_fixture_is_real_case_evidence, false);
+assert.ok(demoExport.demo_data_notice?.includes("NOT real case evidence"));
   assert.equal(demoExport.export_type, "DEMO_PREVIEW_NOT_OFFICIAL_REPORT");
   assert.equal(demoExport.indicator_findings_demo.length, 7);
   assert.equal(demoExport.ml_stages_live, null);
