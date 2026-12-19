@@ -271,3 +271,62 @@ export function formatIsoDateForInput(iso: string | null | undefined): string {
   if (Number.isNaN(d.getTime())) return "";
   return d.toISOString().slice(0, 10);
 }
+
+export type TimelineEventCategory =
+  | "message"
+  | "conversation_event"
+  | "evidence_upload"
+  | "platform_change"
+  | "indicator_event"
+  | "entity_interaction"
+  | "analysis_event"
+  | "other";
+
+/**
+ * Map raw backend TimelineEvent.event_type values (e.g. "indicator:secrecy_request",
+ * "indicator:platform_migration") to normalized UI filter categories.
+ *
+ * Indicator prefixes MUST be checked before keyword fallbacks so values such as
+ * "indicator:platform_migration" remain under "indicator_event".
+ */
+export function normalizeTimelineCategory(rawType: string): TimelineEventCategory {
+  const t = rawType.trim().toLowerCase();
+  if (t.startsWith("indicator:") || t.includes("indicator") || t.includes("finding")) {
+    return "indicator_event";
+  }
+  if (t.includes("conversation")) return "conversation_event";
+  if (t.includes("message")) return "message";
+  if (t.includes("evidence") || t.includes("upload")) return "evidence_upload";
+  if (t.includes("platform") || t.includes("migration")) return "platform_change";
+  if (t.includes("entity") || t.includes("link") || t.includes("interaction")) {
+    return "entity_interaction";
+  }
+  if (t.includes("analysis") || t.includes("job") || t.includes("ml")) return "analysis_event";
+  return "other";
+}
+
+export function getDateRangeError(dateFrom: string, dateTo: string): string | null {
+  const from = dateFrom.trim();
+  const to = dateTo.trim();
+  if (from && to && from > to) {
+    return "Date From cannot be later than Date To.";
+  }
+  return null;
+}
+
+export function isAbortError(err: unknown): boolean {
+  if (
+    typeof DOMException !== "undefined" &&
+    err instanceof DOMException &&
+    err.name === "AbortError"
+  ) {
+    return true;
+  }
+  return (
+    typeof err === "object" &&
+    err !== null &&
+    "name" in err &&
+    (err as { name?: unknown }).name === "AbortError"
+  );
+}
+

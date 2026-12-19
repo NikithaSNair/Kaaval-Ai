@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatTimestamp } from "@/components/Badges";
 import { InvestigationCaseHeader } from "@/components/investigation/InvestigationCaseHeader";
 import {
   buildEvidenceHref,
   formatIsoDateForInput,
+  getDateRangeError,
+  isAbortError,
   safeCsvCell,
 } from "@/components/investigation/languageUtils";
 import {
@@ -58,16 +60,38 @@ export function AuditLogViewer() {
   const [dateTo, setDateTo] = useState("");
   const [selectedEntryId, setSelectedEntryId] = useState<string | null>(null);
 
+  const requestSeqRef = useRef(0);
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const dateRangeError = getDateRangeError(dateFrom, dateTo);
+
+  useEffect(() => {
+    return () => {
+      requestSeqRef.current += 1;
+      abortControllerRef.current?.abort();
+    };
+  }, []);
+
   const loadCaseContext = useCallback(async () => {
+    const requestId = ++requestSeqRef.current;
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     setLoadingCase(true);
     try {
-      const caseRes = await api<CaseItem>(`/api/v1/cases/${encodeURIComponent(caseId)}`);
+      const caseRes = await api<CaseItem>(`/api/v1/cases/${encodeURIComponent(caseId)}`, {
+        signal: controller.signal,
+      });
+      if (requestId !== requestSeqRef.current) return;
       setCaseData(caseRes);
-    } catch {
+    } catch (err) {
+      if (requestId !== requestSeqRef.current || isAbortError(err)) return;
       // Keep audit demo view usable even when case API is unreachable during review
       setCaseData(null);
     } finally {
-      setLoadingCase(false);
+      if (requestId === requestSeqRef.current) {
+        setLoadingCase(false);
+      }
     }
   }, [caseId]);
 
@@ -89,6 +113,7 @@ export function AuditLogViewer() {
   }, [entries]);
 
   const filteredEntries = useMemo(() => {
+    if (dateRangeError) return [];
     const q = searchQuery.trim().toLowerCase();
     return entries
       .filter((entry) => {
@@ -115,7 +140,7 @@ export function AuditLogViewer() {
         return true;
       })
       .sort((a, b) => b.timestamp.localeCompare(a.timestamp));
-  }, [entries, actionFilter, officerFilter, statusFilter, dateFrom, dateTo, searchQuery]);
+  }, [entries, actionFilter, officerFilter, statusFilter, dateFrom, dateTo, dateRangeError, searchQuery]);
 
   useEffect(() => {
     if (filteredEntries.length === 0) {
@@ -326,8 +351,15 @@ export function AuditLogViewer() {
             <input
               type="date"
               value={dateFrom}
+              max={dateTo || undefined}
+              aria-invalid={Boolean(dateRangeError)}
+              aria-describedby={dateRangeError ? "audit-date-error" : undefined}
               onChange={(e) => setDateFrom(e.target.value)}
-              className="rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800"
+              className={`rounded border bg-white px-2 py-1 text-xs text-slate-800 focus:outline-none ${
+                dateRangeError
+                  ? "border-rose-500 focus:border-rose-600"
+                  : "border-slate-300 focus:border-slate-900"
+              }`}
             />
           </label>
           <label className="inline-flex items-center gap-1.5">
@@ -335,14 +367,31 @@ export function AuditLogViewer() {
             <input
               type="date"
               value={dateTo}
+              min={dateFrom || undefined}
+              aria-invalid={Boolean(dateRangeError)}
+              aria-describedby={dateRangeError ? "audit-date-error" : undefined}
               onChange={(e) => setDateTo(e.target.value)}
-              className="rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800"
+              className={`rounded border bg-white px-2 py-1 text-xs text-slate-800 focus:outline-none ${
+                dateRangeError
+                  ? "border-rose-500 focus:border-rose-600"
+                  : "border-slate-300 focus:border-slate-900"
+              }`}
             />
           </label>
           <span className="text-slate-500">
             Timezone: <strong className="text-slate-700">{caseTz}</strong>
           </span>
         </div>
+
+        {dateRangeError && (
+          <p
+            id="audit-date-error"
+            role="alert"
+            className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-900"
+          >
+            {dateRangeError}
+          </p>
+        )}
       </section>
 
       <div className="grid gap-4 lg:grid-cols-12">
@@ -353,34 +402,49 @@ export function AuditLogViewer() {
         >
           {filteredEntries.length === 0 ? (
             <div className="p-10 text-center text-sm text-slate-500">
-              No audit log entries match the active filters.
+              {dateRangeError
+                ? `${dateRangeError} Update the From or To date to view audit entries.`
+                : "No audit log entries match the active filters."}
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                   <tr>
-                    <th className="px-4 py-3">Timestamp</th>
-                    <th className="px-4 py-3">Officer / User</th>
-                    <th className="px-4 py-3">Action</th>
-                    <th className="px-4 py-3">Resource</th>
-                    <th className="px-4 py-3">Case Ref</th>
-                    <th className="px-4 py-3">Result</th>
+                    <th scope="col" className="px-4 py-3">Timestamp</th>
+                    <th scope="col" className="px-4 py-3">Officer / User</th>
+                    <th scope="col" className="px-4 py-3">Action</th>
+                    <th scope="col" className="px-4 py-3">Resource</th>
+                    <th scope="col" className="px-4 py-3">Case Ref</th>
+                    <th scope="col" className="px-4 py-3">Result</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {filteredEntries.map((entry) => {
                     const isSelected = entry.id === selectedEntryId;
+                    const formattedTs = formatTimestamp(entry.timestamp, caseTz);
                     return (
                       <tr
                         key={entry.id}
+                        data-selected={isSelected ? "true" : "false"}
                         onClick={() => setSelectedEntryId(entry.id)}
                         className={`cursor-pointer transition-colors ${
                           isSelected ? "bg-sky-50/70" : "hover:bg-slate-50"
                         }`}
                       >
                         <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-700">
-                          {formatTimestamp(entry.timestamp, caseTz)}
+                          <button
+                            type="button"
+                            aria-pressed={isSelected}
+                            aria-label={`Select audit entry: ${entry.actionLabel} by ${entry.officerName} at ${formattedTs}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedEntryId(entry.id);
+                            }}
+                            className="rounded text-left hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+                          >
+                            {formattedTs}
+                          </button>
                         </td>
                         <td className="px-4 py-3">
                           <p className="text-xs font-semibold text-slate-900">

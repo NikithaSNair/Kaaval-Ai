@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CategoryBadge,
   formatTimestamp,
@@ -16,7 +16,11 @@ import {
   buildConversationHref,
   buildEvidenceHref,
   formatIsoDateForInput,
+  getDateRangeError,
+  isAbortError,
+  normalizeTimelineCategory,
   shortenHash,
+  type TimelineEventCategory,
 } from "@/components/investigation/languageUtils";
 import {
   buildDemoEvidenceItems,
@@ -30,24 +34,17 @@ import { api, ApiError } from "@/lib/api";
 import { classifyApiError, listTimelineEvents } from "@/lib/investigationApi";
 import type { CaseItem, EvidenceItem, TimelineEventRead } from "@/lib/types";
 
-type EventCategoryKey =
-  | "message"
-  | "conversation_event"
-  | "evidence_upload"
-  | "platform_change"
-  | "indicator_event"
-  | "entity_interaction"
-  | "analysis_event"
-  | "other";
+const TIMELINE_PAGE_SIZE = 200;
+const TIMELINE_MAX_PAGES = 5;
 
 interface CategoryMeta {
-  key: EventCategoryKey;
+  key: TimelineEventCategory;
   label: string;
   badgeClass: string;
   dotClass: string;
 }
 
-const CATEGORY_META: Record<EventCategoryKey, CategoryMeta> = {
+const CATEGORY_META: Record<TimelineEventCategory, CategoryMeta> = {
   message: {
     key: "message",
     label: "Message",
@@ -98,20 +95,6 @@ const CATEGORY_META: Record<EventCategoryKey, CategoryMeta> = {
   },
 };
 
-function normalizeCategory(rawType: string): EventCategoryKey {
-  const t = rawType.toLowerCase();
-  if (t.includes("message") && !t.includes("conversation")) return "message";
-  if (t.includes("conversation")) return "conversation_event";
-  if (t.includes("evidence") || t.includes("upload")) return "evidence_upload";
-  if (t.includes("platform") || t.includes("migration")) return "platform_change";
-  if (t.includes("indicator") || t.includes("finding")) return "indicator_event";
-  if (t.includes("entity") || t.includes("link") || t.includes("interaction")) {
-    return "entity_interaction";
-  }
-  if (t.includes("analysis") || t.includes("job") || t.includes("ml")) return "analysis_event";
-  return "other";
-}
-
 export function InvestigationTimeline() {
   const params = useParams<{ id: string }>();
   const searchParams = useSearchParams();
@@ -121,13 +104,18 @@ export function InvestigationTimeline() {
   const [caseData, setCaseData] = useState<CaseItem | null>(null);
   const [evidenceItems, setEvidenceItems] = useState<EvidenceItem[]>([]);
   const [events, setEvents] = useState<TimelineEventRead[]>([]);
+  const [totalEvents, setTotalEvents] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [demoMode, setDemoMode] = useState(false);
 
+  const requestSeqRef = useRef(0);
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const demoModeRef = useRef(false);
+
   // Filters
   const [searchQuery, setSearchQuery] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState<EventCategoryKey | "all">("all");
+  const [categoryFilter, setCategoryFilter] = useState<TimelineEventCategory | "all">("all");
   const [evidenceFilter, setEvidenceFilter] = useState(initialEvidenceId);
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
@@ -136,27 +124,90 @@ export function InvestigationTimeline() {
   // Selection
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
 
+  const dateRangeError = getDateRangeError(dateFrom, dateTo);
+
+  useEffect(() => {
+    demoModeRef.current = demoMode;
+  }, [demoMode]);
+
+  useEffect(() => {
+    return () => {
+      requestSeqRef.current += 1;
+      abortControllerRef.current?.abort();
+    };
+  }, []);
+
   const loadLiveData = useCallback(async () => {
+    if (demoModeRef.current) return;
+
+    if (dateRangeError) {
+      requestSeqRef.current += 1;
+      abortControllerRef.current?.abort();
+      setError(null);
+      setLoading(false);
+      return;
+    }
+
+    const requestId = ++requestSeqRef.current;
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     setLoading(true);
     setError(null);
-    setDemoMode(false);
+
     try {
-      const [caseRes, evidenceRes, timelineRes] = await Promise.all([
-        api<CaseItem>(`/api/v1/cases/${encodeURIComponent(caseId)}`),
-        api<EvidenceItem[]>(`/api/v1/cases/${encodeURIComponent(caseId)}/evidence`),
+      const timelineBaseFilters = {
+        evidence_id: evidenceFilter || undefined,
+        // Omit event_type here because the backend matches TimelineEvent.event_type
+        // with exact equality (e.g. "indicator:secrecy_request"). UI categories are
+        // applied client-side via normalizeTimelineCategory().
+        date_from: dateFrom ? `${dateFrom}T00:00:00Z` : undefined,
+        date_to: dateTo ? `${dateTo}T23:59:59Z` : undefined,
+      };
+
+      const [caseRes, evidenceRes, firstPage] = await Promise.all([
+        api<CaseItem>(`/api/v1/cases/${encodeURIComponent(caseId)}`, {
+          signal: controller.signal,
+        }),
+        api<EvidenceItem[]>(`/api/v1/cases/${encodeURIComponent(caseId)}/evidence`, {
+          signal: controller.signal,
+        }),
         listTimelineEvents(caseId, {
-          evidence_id: evidenceFilter || undefined,
-          event_type: categoryFilter !== "all" ? categoryFilter : undefined,
-          date_from: dateFrom ? `${dateFrom}T00:00:00Z` : undefined,
-          date_to: dateTo ? `${dateTo}T23:59:59Z` : undefined,
-          limit: 200,
+          ...timelineBaseFilters,
+          limit: TIMELINE_PAGE_SIZE,
           offset: 0,
         }),
       ]);
+
+      if (requestId !== requestSeqRef.current || demoModeRef.current) return;
+
+      let allItems = firstPage.items;
+      const reportedTotal = firstPage.total;
+
+      for (
+        let page = 1;
+        page < TIMELINE_MAX_PAGES && allItems.length < reportedTotal;
+        page += 1
+      ) {
+        const nextPage = await listTimelineEvents(caseId, {
+          ...timelineBaseFilters,
+          limit: TIMELINE_PAGE_SIZE,
+          offset: page * TIMELINE_PAGE_SIZE,
+        });
+        if (requestId !== requestSeqRef.current || demoModeRef.current) return;
+        if (nextPage.items.length === 0) break;
+        allItems = allItems.concat(nextPage.items);
+      }
+
       setCaseData(caseRes);
       setEvidenceItems(evidenceRes);
-      setEvents(timelineRes.items);
+      setEvents(allItems);
+      setTotalEvents(reportedTotal);
     } catch (err) {
+      if (requestId !== requestSeqRef.current || demoModeRef.current || isAbortError(err)) {
+        return;
+      }
       const classified = classifyApiError(err, "Failed to load investigation timeline.");
       setError(
         err instanceof ApiError
@@ -164,10 +215,13 @@ export function InvestigationTimeline() {
           : "Unable to load timeline events from the backend API. You can retry or switch to Demonstration Data."
       );
       setEvents([]);
+      setTotalEvents(0);
     } finally {
-      setLoading(false);
+      if (requestId === requestSeqRef.current && !demoModeRef.current) {
+        setLoading(false);
+      }
     }
-  }, [caseId, evidenceFilter, categoryFilter, dateFrom, dateTo]);
+  }, [caseId, evidenceFilter, dateFrom, dateTo, dateRangeError]);
 
   useEffect(() => {
     if (demoMode) return;
@@ -175,16 +229,25 @@ export function InvestigationTimeline() {
   }, [demoMode, loadLiveData]);
 
   function activateDemoMode() {
+    demoModeRef.current = true;
+    requestSeqRef.current += 1;
+    abortControllerRef.current?.abort();
+    const demoEvents = buildDemoTimelineEvents(caseId);
     setError(null);
     setDemoMode(true);
     setEvidenceItems(buildDemoEvidenceItems(caseId));
-    setEvents(buildDemoTimelineEvents(caseId));
+    setEvents(demoEvents);
+    setTotalEvents(demoEvents.length);
     setLoading(false);
   }
 
   function exitDemoMode() {
+    demoModeRef.current = false;
+    requestSeqRef.current += 1;
+    abortControllerRef.current?.abort();
     setSelectedEventId(null);
-    void loadLiveData();
+    setError(null);
+    setDemoMode(false);
   }
 
   const evidenceById = useMemo(() => {
@@ -196,9 +259,10 @@ export function InvestigationTimeline() {
   }, [evidenceItems]);
 
   const filteredEvents = useMemo(() => {
+    if (dateRangeError) return [];
     const q = searchQuery.trim().toLowerCase();
     const list = events.filter((evt) => {
-      const cat = normalizeCategory(evt.event_type);
+      const cat = normalizeTimelineCategory(evt.event_type);
       if (categoryFilter !== "all" && cat !== categoryFilter) return false;
       if (evidenceFilter && evt.evidence_file_id !== evidenceFilter) return false;
       const evtDate = formatIsoDateForInput(evt.event_time);
@@ -226,7 +290,7 @@ export function InvestigationTimeline() {
         ? a.event_time.localeCompare(b.event_time)
         : b.event_time.localeCompare(a.event_time)
     );
-  }, [events, categoryFilter, evidenceFilter, dateFrom, dateTo, searchQuery, sortOrder, demoMode]);
+  }, [events, categoryFilter, evidenceFilter, dateFrom, dateTo, dateRangeError, searchQuery, sortOrder, demoMode]);
 
   useEffect(() => {
     if (filteredEvents.length === 0) {
@@ -255,7 +319,7 @@ export function InvestigationTimeline() {
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = { all: events.length };
     for (const evt of events) {
-      const cat = normalizeCategory(evt.event_type);
+      const cat = normalizeTimelineCategory(evt.event_type);
       counts[cat] = (counts[cat] ?? 0) + 1;
     }
     return counts;
@@ -364,8 +428,15 @@ export function InvestigationTimeline() {
               id="tl-date-from"
               type="date"
               value={dateFrom}
+              max={dateTo || undefined}
+              aria-invalid={Boolean(dateRangeError)}
+              aria-describedby={dateRangeError ? "tl-date-error" : undefined}
               onChange={(e) => setDateFrom(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+              className={`mt-1 w-full rounded-lg border bg-white px-2.5 py-2 text-sm text-slate-900 focus:outline-none ${
+                dateRangeError
+                  ? "border-rose-500 focus:border-rose-600"
+                  : "border-slate-300 focus:border-slate-900"
+              }`}
             />
           </div>
 
@@ -377,11 +448,36 @@ export function InvestigationTimeline() {
               id="tl-date-to"
               type="date"
               value={dateTo}
+              min={dateFrom || undefined}
+              aria-invalid={Boolean(dateRangeError)}
+              aria-describedby={dateRangeError ? "tl-date-error" : undefined}
               onChange={(e) => setDateTo(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+              className={`mt-1 w-full rounded-lg border bg-white px-2.5 py-2 text-sm text-slate-900 focus:outline-none ${
+                dateRangeError
+                  ? "border-rose-500 focus:border-rose-600"
+                  : "border-slate-300 focus:border-slate-900"
+              }`}
             />
           </div>
         </div>
+
+        {dateRangeError && (
+          <p
+            id="tl-date-error"
+            role="alert"
+            className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-900"
+          >
+            {dateRangeError}
+          </p>
+        )}
+
+        {!demoMode && !dateRangeError && totalEvents > events.length && (
+          <p className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-900">
+            Showing the first {events.length} of {totalEvents} timeline events for client-side
+            category filtering. Narrow the Date or Source Evidence filters to inspect additional
+            events.
+          </p>
+        )}
 
         {/* Category Filter Strip */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
@@ -396,15 +492,16 @@ export function InvestigationTimeline() {
                 ["indicator_event", "Indicators"],
                 ["entity_interaction", "Entity Interactions"],
                 ["analysis_event", "Analysis Events"],
-              ] as Array<[EventCategoryKey | "all", string]>
+              ] as Array<[TimelineEventCategory | "all", string]>
             ).map(([key, label]) => {
               const active = categoryFilter === key;
               return (
                 <button
                   key={key}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => setCategoryFilter(key)}
-                  className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
+                  className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 ${
                     active
                       ? "border-slate-900 bg-slate-900 text-white"
                       : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100"
@@ -451,11 +548,13 @@ export function InvestigationTimeline() {
         </div>
       ) : filteredEvents.length === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
-          <h2 className="text-base font-semibold text-slate-900">No timeline events found</h2>
+          <h2 className="text-base font-semibold text-slate-900">
+            {dateRangeError ? "Invalid date range" : "No timeline events found"}
+          </h2>
           <p className="mx-auto mt-1 max-w-lg text-sm text-slate-600">
-            No recorded events match your current filters for this case. Run evidence analysis
-            from the Case Workspace to populate real timeline events, or load demonstration data
-            to preview the interface.
+            {dateRangeError
+              ? `${dateRangeError} Update the Date From or Date To field to view events.`
+              : "No recorded events match your current filters for this case. Run evidence analysis from the Case Workspace to populate real timeline events, or load demonstration data to preview the interface."}
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-3">
             <Link
@@ -484,7 +583,7 @@ export function InvestigationTimeline() {
           >
             <ol className="relative space-y-4 border-l-2 border-slate-200 pl-6">
               {filteredEvents.map((evt) => {
-                const catKey = normalizeCategory(evt.event_type);
+                const catKey = normalizeTimelineCategory(evt.event_type);
                 const cat = CATEGORY_META[catKey];
                 const isSelected = evt.id === selectedEventId;
                 const demoMeta = demoMode ? DEMO_TIMELINE_META[evt.id] : undefined;
@@ -495,18 +594,11 @@ export function InvestigationTimeline() {
                       aria-hidden="true"
                       className={`absolute -left-[31px] top-4 h-3 w-3 rounded-full ring-4 ring-white ${cat.dotClass}`}
                     />
-                    <div
+                    <button
+                      type="button"
                       onClick={() => setSelectedEventId(evt.id)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          setSelectedEventId(evt.id);
-                        }
-                      }}
-                      tabIndex={0}
-                      role="button"
                       aria-pressed={isSelected}
-                      className={`cursor-pointer rounded-xl border p-4 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 ${
+                      className={`block w-full cursor-pointer rounded-xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 ${
                         isSelected
                           ? "border-slate-900 bg-sky-50/50"
                           : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"
@@ -563,7 +655,7 @@ export function InvestigationTimeline() {
                           {evt.finding.evidence_stale && <StaleEvidenceBadge />}
                         </div>
                       )}
-                    </div>
+                    </button>
                   </li>
                 );
               })}
@@ -587,7 +679,7 @@ export function InvestigationTimeline() {
                 evidence.
               </p>
             ) : (() => {
-              const cat = CATEGORY_META[normalizeCategory(selectedEvent.event_type)];
+              const cat = CATEGORY_META[normalizeTimelineCategory(selectedEvent.event_type)];
               const demoMeta = demoMode ? DEMO_TIMELINE_META[selectedEvent.id] : undefined;
               const evRecord = selectedEvent.evidence_file_id
                 ? evidenceById.get(selectedEvent.evidence_file_id)

@@ -110,7 +110,7 @@ export function buildDemoTimelineEvents(caseId: string): TimelineEventRead[] {
       evidence_file_id: evWa.evidence_id,
       source_indicator_id: "demo-ind-001",
       event_time: "2026-12-08T15:20:00Z",
-      event_type: "indicator_event",
+      event_type: "indicator:secrecy_request",
       description: "Automated deterministic rule flagged a secrecy-request pattern (uncalibrated heuristic — awaiting human review).",
       importance: 4,
       related_message_ids: ["demo-msg-003", "demo-msg-004"],

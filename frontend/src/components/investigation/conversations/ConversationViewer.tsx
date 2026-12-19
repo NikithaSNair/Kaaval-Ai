@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatTimestamp } from "@/components/Badges";
 import { InvestigationCaseHeader } from "@/components/investigation/InvestigationCaseHeader";
 import {
@@ -11,6 +11,8 @@ import {
   extractDeclaredLanguage,
   extractNormalizedText,
   formatIsoDateForInput,
+  getDateRangeError,
+  isAbortError,
   SCRIPT_META,
   type ScriptCategory,
   shortenHash,
@@ -84,6 +86,11 @@ export function ConversationViewer() {
   const [error, setError] = useState<string | null>(null);
   const [demoMode, setDemoMode] = useState(false);
 
+  const requestSeqRef = useRef(0);
+  const detailRequestSeqRef = useRef(0);
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const demoModeRef = useRef(false);
+
   // Filters
   const [searchQuery, setSearchQuery] = useState("");
   const [senderFilter, setSenderFilter] = useState("all");
@@ -100,14 +107,47 @@ export function ConversationViewer() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [copiedHash, setCopiedHash] = useState<string | null>(null);
 
+  const dateRangeError = getDateRangeError(dateFrom, dateTo);
+
+  useEffect(() => {
+    demoModeRef.current = demoMode;
+  }, [demoMode]);
+
+  useEffect(() => {
+    return () => {
+      requestSeqRef.current += 1;
+      detailRequestSeqRef.current += 1;
+      abortControllerRef.current?.abort();
+    };
+  }, []);
+
   const loadLiveData = useCallback(async () => {
+    if (demoModeRef.current) return;
+
+    if (dateRangeError) {
+      requestSeqRef.current += 1;
+      abortControllerRef.current?.abort();
+      setError(null);
+      setLoading(false);
+      return;
+    }
+
+    const requestId = ++requestSeqRef.current;
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     setLoading(true);
     setError(null);
-    setDemoMode(false);
+
     try {
       const [caseRes, evidenceRes, messageRes] = await Promise.all([
-        api<CaseItem>(`/api/v1/cases/${encodeURIComponent(caseId)}`),
-        api<EvidenceItem[]>(`/api/v1/cases/${encodeURIComponent(caseId)}/evidence`),
+        api<CaseItem>(`/api/v1/cases/${encodeURIComponent(caseId)}`, {
+          signal: controller.signal,
+        }),
+        api<EvidenceItem[]>(`/api/v1/cases/${encodeURIComponent(caseId)}/evidence`, {
+          signal: controller.signal,
+        }),
         listMessages(caseId, {
           evidence_id: evidenceFilter || undefined,
           q: searchQuery.trim() || undefined,
@@ -119,10 +159,14 @@ export function ConversationViewer() {
           offset: 0,
         }),
       ]);
+      if (requestId !== requestSeqRef.current || demoModeRef.current) return;
       setCaseData(caseRes);
       setEvidenceItems(evidenceRes);
       setMessages(messageRes.items);
     } catch (err) {
+      if (requestId !== requestSeqRef.current || demoModeRef.current || isAbortError(err)) {
+        return;
+      }
       const classified = classifyApiError(err, "Failed to load conversation messages.");
       setError(
         err instanceof ApiError
@@ -131,9 +175,20 @@ export function ConversationViewer() {
       );
       setMessages([]);
     } finally {
-      setLoading(false);
+      if (requestId === requestSeqRef.current && !demoModeRef.current) {
+        setLoading(false);
+      }
     }
-  }, [caseId, evidenceFilter, searchQuery, senderFilter, sourceFilter, dateFrom, dateTo]);
+  }, [
+    caseId,
+    evidenceFilter,
+    searchQuery,
+    senderFilter,
+    sourceFilter,
+    dateFrom,
+    dateTo,
+    dateRangeError,
+  ]);
 
   useEffect(() => {
     if (demoMode) return;
@@ -141,7 +196,13 @@ export function ConversationViewer() {
   }, [demoMode, loadLiveData]);
 
   function activateDemoMode() {
+    demoModeRef.current = true;
+    requestSeqRef.current += 1;
+    detailRequestSeqRef.current += 1;
+    abortControllerRef.current?.abort();
     setError(null);
+    setDetailLoading(false);
+    setMessageDetail(null);
     setDemoMode(true);
     setEvidenceItems(buildDemoEvidenceItems(caseId));
     setMessages(buildDemoMessages(caseId));
@@ -149,9 +210,15 @@ export function ConversationViewer() {
   }
 
   function exitDemoMode() {
+    demoModeRef.current = false;
+    requestSeqRef.current += 1;
+    detailRequestSeqRef.current += 1;
+    abortControllerRef.current?.abort();
     setSelectedMessageId("");
     setMessageDetail(null);
-    void loadLiveData();
+    setDetailLoading(false);
+    setError(null);
+    setDemoMode(false);
   }
 
   const evidenceStatusById = useMemo(() => {
@@ -163,6 +230,7 @@ export function ConversationViewer() {
   }, [evidenceItems]);
 
   const filteredMessages = useMemo(() => {
+    if (dateRangeError) return [];
     const q = searchQuery.trim().toLowerCase();
     return messages.filter((msg) => {
       if (evidenceFilter && msg.evidence_file_id !== evidenceFilter) return false;
@@ -195,7 +263,7 @@ export function ConversationViewer() {
       }
       return true;
     });
-  }, [messages, evidenceFilter, sourceFilter, senderFilter, scriptFilter, dateFrom, dateTo, searchQuery]);
+  }, [messages, evidenceFilter, sourceFilter, senderFilter, scriptFilter, dateFrom, dateTo, dateRangeError, searchQuery]);
 
   const groups = useMemo<ConversationGroup[]>(() => {
     const bucket = new Map<string, MessageRead[]>();
@@ -281,22 +349,27 @@ export function ConversationViewer() {
   }, [messageDetail, selectedMessageId, filteredMessages]);
 
   useEffect(() => {
-    if (!selectedMessageId || demoMode) return;
-    let cancelled = false;
+    if (!selectedMessageId || demoMode) {
+      detailRequestSeqRef.current += 1;
+      setDetailLoading(false);
+      return;
+    }
+    const detailSeq = ++detailRequestSeqRef.current;
     setDetailLoading(true);
     getMessageDetail(caseId, selectedMessageId)
       .then((detail) => {
-        if (!cancelled) setMessageDetail(detail);
+        if (detailSeq === detailRequestSeqRef.current && !demoModeRef.current) {
+          setMessageDetail(detail);
+        }
       })
       .catch(() => {
         // Fallback silently to the list item already rendered if detail request fails
       })
       .finally(() => {
-        if (!cancelled) setDetailLoading(false);
+        if (detailSeq === detailRequestSeqRef.current && !demoModeRef.current) {
+          setDetailLoading(false);
+        }
       });
-    return () => {
-      cancelled = true;
-    };
   }, [caseId, selectedMessageId, demoMode]);
 
   const senderOptions = useMemo(() => {
@@ -460,8 +533,15 @@ export function ConversationViewer() {
               id="conv-date-from"
               type="date"
               value={dateFrom}
+              max={dateTo || undefined}
+              aria-invalid={Boolean(dateRangeError)}
+              aria-describedby={dateRangeError ? "conv-date-error" : undefined}
               onChange={(e) => setDateFrom(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+              className={`mt-1 w-full rounded-lg border bg-white px-2.5 py-2 text-sm text-slate-900 focus:outline-none ${
+                dateRangeError
+                  ? "border-rose-500 focus:border-rose-600"
+                  : "border-slate-300 focus:border-slate-900"
+              }`}
             />
           </div>
 
@@ -473,11 +553,28 @@ export function ConversationViewer() {
               id="conv-date-to"
               type="date"
               value={dateTo}
+              min={dateFrom || undefined}
+              aria-invalid={Boolean(dateRangeError)}
+              aria-describedby={dateRangeError ? "conv-date-error" : undefined}
               onChange={(e) => setDateTo(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+              className={`mt-1 w-full rounded-lg border bg-white px-2.5 py-2 text-sm text-slate-900 focus:outline-none ${
+                dateRangeError
+                  ? "border-rose-500 focus:border-rose-600"
+                  : "border-slate-300 focus:border-slate-900"
+              }`}
             />
           </div>
         </div>
+
+        {dateRangeError && (
+          <p
+            id="conv-date-error"
+            role="alert"
+            className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-900"
+          >
+            {dateRangeError}
+          </p>
+        )}
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3 text-xs text-slate-600">
           <div className="flex flex-wrap items-center gap-3">
@@ -544,11 +641,13 @@ export function ConversationViewer() {
         </div>
       ) : groups.length === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
-          <h2 className="text-base font-semibold text-slate-900">No messages available</h2>
+          <h2 className="text-base font-semibold text-slate-900">
+            {dateRangeError ? "Invalid date range" : "No messages available"}
+          </h2>
           <p className="mx-auto mt-1 max-w-lg text-sm text-slate-600">
-            No extracted messages match the active filters for this case. Upload and process
-            chat evidence from the Case Workspace, or load clearly labelled demonstration data
-            to preview the interface.
+            {dateRangeError
+              ? `${dateRangeError} Update the Date From or Date To field to view extracted messages.`
+              : "No extracted messages match the active filters for this case. Upload and process chat evidence from the Case Workspace, or load clearly labelled demonstration data to preview the interface."}
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-3">
             <Link
@@ -587,13 +686,14 @@ export function ConversationViewer() {
                   <li key={group.key}>
                     <button
                       type="button"
+                      aria-pressed={isSelected}
                       onClick={() => {
                         setSelectedGroupKey(group.key);
                         if (group.messages[0]) {
                           setSelectedMessageId(group.messages[0].id);
                         }
                       }}
-                      className={`w-full px-4 py-3 text-left transition-colors ${
+                      className={`w-full px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-slate-900 ${
                         isSelected
                           ? "border-l-4 border-l-slate-900 bg-slate-50"
                           : "border-l-4 border-l-transparent hover:bg-slate-50/70"
@@ -664,22 +764,15 @@ export function ConversationViewer() {
                 const ts = msg.timestamp ?? msg.provenance.timestamp;
 
                 return (
-                  <article
-                    key={msg.id}
-                    onClick={() => setSelectedMessageId(msg.id)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === " ") {
-                        e.preventDefault();
-                        setSelectedMessageId(msg.id);
-                      }
-                    }}
-                    tabIndex={0}
-                    role="button"
-                    aria-pressed={isSelected}
-                    className={`cursor-pointer p-4 transition-colors focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-slate-900 ${
-                      isSelected ? "bg-sky-50/70" : "hover:bg-slate-50"
-                    }`}
-                  >
+                  <article key={msg.id}>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedMessageId(msg.id)}
+                      aria-pressed={isSelected}
+                      className={`block w-full cursor-pointer p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-slate-900 ${
+                        isSelected ? "bg-sky-50/70" : "hover:bg-slate-50"
+                      }`}
+                    >
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="font-semibold text-slate-900">
@@ -740,6 +833,7 @@ export function ConversationViewer() {
                           : ""}
                       </span>
                     </div>
+                    </button>
                   </article>
                 );
               })}

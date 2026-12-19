@@ -7,6 +7,9 @@ import {
   extractDeclaredLanguage,
   extractNormalizedText,
   formatIsoDateForInput,
+  getDateRangeError,
+  isAbortError,
+  normalizeTimelineCategory,
   safeCsvCell,
   shortenHash,
 } from "./languageUtils";
@@ -81,3 +84,34 @@ test("shortenHash and formatIsoDateForInput handle valid and missing values", ()
   assert.equal(formatIsoDateForInput("2026-12-08T15:19:00Z"), "2026-12-08");
   assert.equal(formatIsoDateForInput("invalid-date"), "");
 });
+
+test("normalizeTimelineCategory maps backend indicator:* event types accurately", () => {
+  assert.equal(normalizeTimelineCategory("indicator:secrecy_request"), "indicator_event");
+  assert.equal(normalizeTimelineCategory("indicator:platform_migration"), "indicator_event");
+  assert.equal(normalizeTimelineCategory("INDICATOR:message_deletion"), "indicator_event");
+  assert.equal(normalizeTimelineCategory("indicator_event"), "indicator_event");
+  assert.equal(normalizeTimelineCategory("platform_change"), "platform_change");
+  assert.equal(normalizeTimelineCategory("conversation_event"), "conversation_event");
+  assert.equal(normalizeTimelineCategory("message"), "message");
+  assert.equal(normalizeTimelineCategory("evidence_upload"), "evidence_upload");
+  assert.equal(normalizeTimelineCategory("entity_interaction"), "entity_interaction");
+  assert.equal(normalizeTimelineCategory("analysis_event"), "analysis_event");
+  assert.equal(normalizeTimelineCategory("custom_unknown"), "other");
+});
+
+test("getDateRangeError flags inverted date ranges and allows equal or open bounds", () => {
+  assert.equal(getDateRangeError("2026-12-10", "2026-12-08"), "Date From cannot be later than Date To.");
+  assert.equal(getDateRangeError("2026-12-08", "2026-12-08"), null);
+  assert.equal(getDateRangeError("2026-12-08", "2026-12-10"), null);
+  assert.equal(getDateRangeError("2026-12-08", ""), null);
+  assert.equal(getDateRangeError("", "2026-12-10"), null);
+});
+
+test("isAbortError recognizes AbortError objects safely", () => {
+  const abort = new Error("Aborted");
+  abort.name = "AbortError";
+  assert.equal(isAbortError(abort), true);
+  assert.equal(isAbortError(new Error("Network failure")), false);
+  assert.equal(isAbortError(null), false);
+});
+
