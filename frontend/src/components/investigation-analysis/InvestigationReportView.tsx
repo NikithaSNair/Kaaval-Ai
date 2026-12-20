@@ -397,6 +397,7 @@ export function InvestigationReportView({ caseId }: InvestigationReportViewProps
   const reviewedFindingsCount = findings.filter(
     (f) => f.review_status !== "pending"
   ).length;
+  const demoTriggeredCount = DEMO_INDICATORS.filter((d) => d.triggered).length;
   const custodyValidCount = Object.values(custodyChecks).filter((c) => c.valid).length;
   const encodedCaseId = encodeURIComponent(caseId);
 
@@ -548,7 +549,7 @@ export function InvestigationReportView({ caseId }: InvestigationReportViewProps
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-slate-500">Data Classification</dt>
+                  <dt className="text-slate-500">Data Classification (Case Record)</dt>
                   <dd className="mt-0.5">
                     <DataClassBadge value={caseData.data_class} />
                   </dd>
@@ -572,6 +573,15 @@ export function InvestigationReportView({ caseId }: InvestigationReportViewProps
                 <span className="font-mono font-semibold">{caseId}</span>.
               </p>
             )}
+            {demoMode && caseData && (
+              <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950">
+                <strong>Classification note:</strong> The{" "}
+                <span className="font-mono">{caseData.data_class}</span> badge above
+                applies only to the underlying case record—any{" "}
+                <span className="font-mono">DEMO-FIXTURE-*</span> indicators or ML
+                stages shown in this preview are synthetic and NOT real case evidence.
+              </p>
+            )}
           </section>
 
           {/* 2. Investigation Summary */}
@@ -583,100 +593,32 @@ export function InvestigationReportView({ caseId }: InvestigationReportViewProps
               status={statusFor(2)}
             />
             <p className="mt-3 text-xs leading-relaxed text-slate-600">
-           {demoMode ? (
-             <>
-               This summary combines live API counts (Evidence Files and Messages
-               Total, when loaded) with{" "}
-               <strong>synthetic demo fixture counts</strong> (marked{" "}
-               <span className="font-semibold">(Demo)</span>). Demo fixture records
-               are NOT real case evidence and do <strong>not</strong> represent
-               findings or legal conclusions.
-             </>
-           ) : (
-             <>
-               This summary reports factual counts returned by the live backend API
-               only. It does <strong>not</strong> include demo fixture records or
-               generate automated legal conclusions or determinations of wrongdoing.
-             </>
-           )}
-         </p>
-            <p className="mt-3 text-xs leading-relaxed text-slate-600">
-           {demoMode ? (
-             <>
-               This summary combines live API counts (Evidence Files and Messages
-               Total, when loaded) with{" "}
-               <strong>synthetic demo fixture counts</strong> (marked{" "}
-               <span className="font-semibold">(Demo)</span>). Demo fixture records
-               are NOT real case evidence and do <strong>not</strong> represent
-               findings or legal conclusions.
-             </>
-           ) : (
-             <>
-               This summary reports factual counts returned by the live backend API
-               only. It does <strong>not</strong> include demo fixture records or
-               generate automated legal conclusions or determinations of wrongdoing.
-             </>
-           )}
-         </p>
-            <p className="mt-3 text-xs leading-relaxed text-slate-600">
-           {demoMode ? (
-             <>
-               This summary combines live API counts (Evidence Files and Messages
-               Total, when loaded) with{" "}
-               <strong>synthetic demo fixture counts</strong> (marked{" "}
-               <span className="font-semibold">(Demo)</span>). Demo fixture records
-               are NOT real case evidence and do <strong>not</strong> represent
-               findings or legal conclusions.
-             </>
-           ) : (
-             <>
-               This summary reports factual counts returned by the live backend API
-               only. It does <strong>not</strong> include demo fixture records or
-               generate automated legal conclusions or determinations of wrongdoing.
-             </>
-           )}
-         </p>
-            <p className="mt-3 text-xs leading-relaxed text-slate-600">
-           {demoMode ? (
-             <>
-               This summary combines live API counts (Evidence Files and Messages
-               Total, when loaded) with{" "}
-               <strong>synthetic demo fixture counts</strong> (marked{" "}
-               <span className="font-semibold">(Demo)</span>). Demo fixture records
-               are NOT real case evidence and do <strong>not</strong> represent
-               findings or legal conclusions.
-             </>
-           ) : (
-             <>
-               This summary reports factual counts returned by the live backend API
-               only. It does <strong>not</strong> include demo fixture records or
-               generate automated legal conclusions or determinations of wrongdoing.
-             </>
-           )}
-         </p>
-            <p className="mt-3 text-xs leading-relaxed text-slate-600">
-           {demoMode ? (
-             <>
-               This summary combines live API counts (Evidence Files and Messages
-               Total, when loaded) with{" "}
-               <strong>synthetic demo fixture counts</strong> (marked{" "}
-               <span className="font-semibold">(Demo)</span>). Demo fixture records
-               are NOT real case evidence and do <strong>not</strong> represent
-               findings or legal conclusions.
-             </>
-           ) : (
-             <>
-               This summary reports factual counts returned by the live backend API
-               only. It does <strong>not</strong> include demo fixture records or
-               generate automated legal conclusions or determinations of wrongdoing.
-             </>
-           )}
-         </p>
+              {demoMode ? (
+                <>
+                  This summary clearly separates <strong>live backend API counts</strong>{" "}
+                  (Evidence Files and Messages Total, when loaded) from{" "}
+                  <strong>synthetic demo fixture counts</strong> (marked{" "}
+                  <span className="font-semibold">Synthetic Demo</span>). Demo fixture
+                  records did NOT come from the backend API, are NOT real case evidence,
+                  and do <strong>not</strong> represent legal conclusions.
+                </>
+              ) : (
+                <>
+                  This summary reports factual counts returned by the{" "}
+                  <strong>live backend API only</strong>. It does <strong>not</strong>{" "}
+                  include demo fixture records or generate automated legal conclusions or
+                  determinations of wrongdoing.
+                </>
+              )}
+            </p>
             <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
                 <p className="text-slate-500">Evidence Files</p>
                 <p className="mt-1 text-lg font-bold text-slate-900">
                   {evidenceStatus === "ok" ? evidence.length : "—"}
+                </p>
+                <p className="mt-0.5 text-[11px] text-slate-500">
+                  {evidenceStatus === "ok" ? "Source: Live API" : "Source: Unavailable"}
                 </p>
               </div>
               <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
@@ -684,25 +626,50 @@ export function InvestigationReportView({ caseId }: InvestigationReportViewProps
                 <p className="mt-1 text-lg font-bold text-slate-900">
                   {messagesStatus === "ok" ? messagesTotal : "—"}
                 </p>
+                <p className="mt-0.5 text-[11px] text-slate-500">
+                  {messagesStatus === "ok" ? "Source: Live API" : "Source: Unavailable"}
+                </p>
               </div>
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
-                <p className="text-slate-500">Rule Findings</p>
+              <div
+                className={`rounded-lg border p-3 text-xs ${
+                  demoMode
+                    ? "border-amber-300 bg-amber-50/70"
+                    : "border-slate-200 bg-slate-50"
+                }`}
+              >
+                <p className="text-slate-600">
+                  {demoMode ? "Rule Findings (Demo)" : "Rule Findings"}
+                </p>
                 <p className="mt-1 text-lg font-bold text-slate-900">
                   {demoMode
-                    ? `${DEMO_INDICATORS.filter((d) => d.triggered).length} (Demo)`
+                    ? demoTriggeredCount
                     : findingsStatus === "ok"
                     ? findingsTotal
                     : "—"}
+                </p>
+                <p className="mt-0.5 text-[11px] text-slate-600">
+                  {demoMode
+                    ? "Source: Synthetic Demo Fixture"
+                    : findingsStatus === "ok"
+                    ? "Source: Live API"
+                    : "Source: Unavailable"}
                 </p>
               </div>
               <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
                 <p className="text-slate-500">Findings Reviewed</p>
                 <p className="mt-1 text-lg font-bold text-slate-900">
                   {demoMode
-                    ? "Unavailable (Demo)"
+                    ? "—"
                     : findingsStatus === "ok"
                     ? `${reviewedFindingsCount} / ${findings.length}`
                     : "—"}
+                </p>
+                <p className="mt-0.5 text-[11px] text-slate-500">
+                  {demoMode
+                    ? "Not available in Demo Mode"
+                    : findingsStatus === "ok"
+                    ? "Source: Live API"
+                    : "Source: Unavailable"}
                 </p>
               </div>
             </div>
