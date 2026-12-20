@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { DragEvent, useCallback, useEffect, useRef, useState } from "react";
+import { useParams, useSearchParams } from "next/navigation";
+import { DragEvent, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppShell, useCurrentRole } from "@/components/AppShell";
 import {
   DataClassBadge,
@@ -10,6 +10,12 @@ import {
   formatTimestamp,
   JobStatusBadge,
 } from "@/components/Badges";
+import { buildDemoEvidenceItems } from "@/components/investigation/conversations/demoConversations";
+import {
+  buildConversationHref,
+  buildTimelineHref,
+  isDemoId,
+} from "@/components/investigation/languageUtils";
 import { api, ApiError, uploadEvidenceWithProgress } from "@/lib/api";
 import type {
   CaseItem,
@@ -21,7 +27,10 @@ import type {
 
 function CaseDetailContent() {
   const params = useParams<{ id: string }>();
+  const searchParams = useSearchParams();
   const caseId = params.id;
+  const evidenceParam = searchParams.get("evidence") ?? "";
+  const demoParam = searchParams.get("demo") === "1";
   const role = useCurrentRole();
   const canWrite = role === "admin" || role === "investigator";
 
@@ -30,8 +39,10 @@ function CaseDetailContent() {
   const [evidenceList, setEvidenceList] = useState<EvidenceItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [dismissedDemoRef, setDismissedDemoRef] = useState(false);
 
   const [analyzing, setAnalyzing] = useState(false);
+  const analyzingRef = useRef(false);
 
   // Drag-and-drop upload state
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -72,7 +83,29 @@ function CaseDetailContent() {
     loadAll();
   }, [loadAll]);
 
+  useEffect(() => {
+    setDismissedDemoRef(false);
+  }, [evidenceParam, demoParam]);
+
+  const demoEvidenceRef = useMemo<{
+    requestedId: string;
+    item: EvidenceItem | null;
+  } | null>(() => {
+    if (dismissedDemoRef) return null;
+    const isSyntheticRef =
+      isDemoId(evidenceParam) ||
+      (demoParam && Boolean(evidenceParam) && !evidenceList.some((ev) => ev.id === evidenceParam));
+    if (!isSyntheticRef) return null;
+    const demoItems = buildDemoEvidenceItems(caseId);
+    return {
+      requestedId: evidenceParam,
+      item: demoItems.find((ev) => ev.id === evidenceParam) ?? null,
+    };
+  }, [caseId, demoParam, dismissedDemoRef, evidenceList, evidenceParam]);
+
   async function handleAnalyze() {
+    if (analyzingRef.current || evidenceList.length === 0) return;
+    analyzingRef.current = true;
     setAnalyzing(true);
     try {
       await api<JobItem>(`/api/v1/cases/${caseId}/analyze`, { method: "POST" });
@@ -81,6 +114,7 @@ function CaseDetailContent() {
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Failed to enqueue analysis");
     } finally {
+      analyzingRef.current = false;
       setAnalyzing(false);
     }
   }
@@ -222,14 +256,26 @@ function CaseDetailContent() {
             Refresh
           </button>
           {canWrite && (
-            <button
-              type="button"
-              onClick={handleAnalyze}
-              disabled={analyzing}
-              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
-            >
-              {analyzing ? "Queueing..." : "Run Analysis"}
-            </button>
+            <div className="flex flex-col items-end gap-1">
+              <button
+                type="button"
+                onClick={handleAnalyze}
+                disabled={analyzing || evidenceList.length === 0}
+                title={
+                  evidenceList.length === 0
+                    ? "Upload evidence before running analysis."
+                    : undefined
+                }
+                className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {analyzing ? "Queueing..." : "Run Analysis"}
+              </button>
+              {evidenceList.length === 0 && (
+                <span className="text-[11px] text-slate-500">
+                  Upload evidence before running analysis.
+                </span>
+              )}
+            </div>
           )}
         </div>
       </div>
@@ -282,6 +328,99 @@ function CaseDetailContent() {
           </Link>
         </div>
       </section>
+
+      {demoEvidenceRef && (
+        <section
+          role="status"
+          aria-label="Demonstration evidence reference"
+          className="rounded-xl border border-amber-300 bg-amber-50 p-5 text-amber-950 shadow-xs"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0 space-y-1">
+              <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">
+                Demonstration Evidence Reference Preview
+              </p>
+              <h2 className="break-all text-base font-semibold text-amber-950">
+                {demoEvidenceRef.item?.original_filename ?? demoEvidenceRef.requestedId}
+              </h2>
+              <p className="text-xs text-amber-900">
+                Synthetic demonstration fixture referenced from an investigation view. It is{" "}
+                <strong>not</strong> stored in backend Evidence Files or included in the live
+                custody chain.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setDismissedDemoRef(true)}
+              className="shrink-0 rounded-lg border border-amber-400 bg-white px-3 py-1.5 text-xs font-semibold text-amber-950 hover:bg-amber-100"
+            >
+              Dismiss
+            </button>
+          </div>
+
+          {demoEvidenceRef.item ? (
+            <dl className="mt-3 grid gap-3 rounded-lg border border-amber-200 bg-white/80 p-3 text-xs sm:grid-cols-2 lg:grid-cols-4">
+              <div>
+                <dt className="text-amber-800">Reference ID</dt>
+                <dd className="mt-0.5 break-all font-mono font-medium text-slate-900">
+                  {demoEvidenceRef.item.id}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-amber-800">Source Label</dt>
+                <dd className="mt-0.5 font-medium text-slate-900">
+                  {demoEvidenceRef.item.source_label ?? "Demo fixture"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-amber-800">File Type &amp; Size</dt>
+                <dd className="mt-0.5 font-mono text-slate-900">
+                  {demoEvidenceRef.item.file_type} &middot;{" "}
+                  {formatBytes(demoEvidenceRef.item.file_size)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-amber-800">Processing Status</dt>
+                <dd className="mt-0.5 font-medium capitalize text-slate-900">
+                  {demoEvidenceRef.item.processing_status}
+                </dd>
+              </div>
+              <div className="sm:col-span-2 lg:col-span-4">
+                <dt className="text-amber-800">Placeholder SHA-256 (Synthetic)</dt>
+                <dd className="mt-0.5 break-all font-mono text-[11px] text-slate-800">
+                  {demoEvidenceRef.item.sha256_hash}
+                </dd>
+              </div>
+            </dl>
+          ) : (
+            <p className="mt-3 rounded-lg border border-amber-200 bg-white/80 px-3 py-2 text-xs text-amber-900">
+              No matching demonstration fixture was found for{" "}
+              <span className="font-mono font-semibold">{demoEvidenceRef.requestedId}</span>.
+            </p>
+          )}
+
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Link
+              href={buildConversationHref(caseId, {
+                evidenceId: demoEvidenceRef.requestedId,
+                demo: true,
+              })}
+              className="inline-flex items-center rounded-lg bg-amber-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-800"
+            >
+              Open in Conversations &rarr;
+            </Link>
+            <Link
+              href={buildTimelineHref(caseId, {
+                evidenceId: demoEvidenceRef.requestedId,
+                demo: true,
+              })}
+              className="inline-flex items-center rounded-lg border border-amber-400 bg-white px-3 py-1.5 text-xs font-medium text-amber-950 hover:bg-amber-100"
+            >
+              Open in Timeline &rarr;
+            </Link>
+          </div>
+        </section>
+      )}
 
       {/* Job Statuses */}
       <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
@@ -586,7 +725,9 @@ function CaseDetailContent() {
 export default function CaseDetailPage() {
   return (
     <AppShell>
-      <CaseDetailContent />
+      <Suspense fallback={<p className="text-sm text-slate-600">Loading case workspace...</p>}>
+        <CaseDetailContent />
+      </Suspense>
     </AppShell>
   );
 }
