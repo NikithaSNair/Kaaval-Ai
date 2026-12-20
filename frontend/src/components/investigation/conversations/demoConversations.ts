@@ -268,7 +268,7 @@ export function buildDemoMessages(caseId: string): MessageRead[] {
       is_media: false,
       raw_metadata: {
         demo_fixture: true,
-        language_label: "MIXED_EN_ML",
+        language_label: "MANGLISH",
         normalized_text: "Naale school kazhinjal evideya pokunnath? Message me alone after 4pm.",
         english_gloss: "Where are you going after school tomorrow? Message me alone after 4pm.",
         thread_label: "Demo Thread C — Telegram Transcript",

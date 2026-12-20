@@ -15,10 +15,10 @@ import { InvestigationCaseHeader } from "@/components/investigation/Investigatio
 import {
   buildConversationHref,
   buildEvidenceHref,
-  formatIsoDateForInput,
   getDateRangeError,
   isAbortError,
   isDemoId,
+  matchesDateRange,
   normalizeTimelineCategory,
   shortenHash,
   type TimelineEventCategory,
@@ -296,9 +296,7 @@ export function InvestigationTimeline() {
       const cat = normalizeTimelineCategory(evt.event_type);
       if (categoryFilter !== "all" && cat !== categoryFilter) return false;
       if (evidenceFilter && evt.evidence_file_id !== evidenceFilter) return false;
-      const evtDate = formatIsoDateForInput(evt.event_time);
-      if (dateFrom && evtDate && evtDate < dateFrom) return false;
-      if (dateTo && evtDate && evtDate > dateTo) return false;
+      if (!matchesDateRange(evt.event_time, dateFrom, dateTo)) return false;
       if (q) {
         const meta = demoMode ? DEMO_TIMELINE_META[evt.id] : undefined;
         const haystack = [
@@ -376,7 +374,7 @@ export function InvestigationTimeline() {
   }, [events]);
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <InvestigationCaseHeader
         caseId={caseId}
         caseData={caseData}
@@ -434,10 +432,10 @@ export function InvestigationTimeline() {
       {/* Filters */}
       <section
         aria-label="Timeline filters"
-        className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs"
+        className="min-w-0 space-y-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs"
       >
-        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-5">
-          <div className="lg:col-span-2">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="min-w-0 sm:col-span-2 lg:col-span-2">
             <label htmlFor="tl-search" className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
               Search Timeline
             </label>
@@ -447,11 +445,11 @@ export function InvestigationTimeline() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search description, entity, message ID, മലയാളം..."
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
+              className="mt-1 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
             />
           </div>
 
-          <div>
+          <div className="min-w-0">
             <label htmlFor="tl-evidence" className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
               Source Evidence
             </label>
@@ -459,7 +457,7 @@ export function InvestigationTimeline() {
               id="tl-evidence"
               value={evidenceFilter}
               onChange={(e) => setEvidenceFilter(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+              className="mt-1 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
             >
               <option value="">All evidence files</option>
               {evidenceItems.map((ev) => (
@@ -564,7 +562,7 @@ export function InvestigationTimeline() {
             })}
           </div>
 
-          <div className="flex items-center gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
             <button
               type="button"
               onClick={() => setSortOrder((s) => (s === "asc" ? "desc" : "asc"))}
@@ -625,13 +623,13 @@ export function InvestigationTimeline() {
           </div>
         </div>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-12">
+        <div className="grid min-w-0 gap-4 lg:grid-cols-12">
           {/* Chronological Timeline List */}
           <section
             aria-label="Chronological events"
-            className="rounded-xl border border-slate-200 bg-white p-5 lg:col-span-7"
+            className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 sm:p-5 lg:col-span-7"
           >
-            <ol className="relative space-y-4 border-l-2 border-slate-200 pl-6">
+            <ol className="relative space-y-4 border-l-2 border-slate-200 pl-5 sm:pl-6">
               {filteredEvents.map((evt) => {
                 const catKey = normalizeTimelineCategory(evt.event_type);
                 const cat = CATEGORY_META[catKey];
@@ -639,10 +637,10 @@ export function InvestigationTimeline() {
                 const demoMeta = demoMode ? DEMO_TIMELINE_META[evt.id] : undefined;
 
                 return (
-                  <li key={evt.id} className="relative">
+                  <li key={evt.id} className="relative min-w-0">
                     <span
                       aria-hidden="true"
-                      className={`absolute -left-[31px] top-4 h-3 w-3 rounded-full ring-4 ring-white ${cat.dotClass}`}
+                      className={`absolute -left-[27px] sm:-left-[31px] top-4 h-3 w-3 rounded-full ring-4 ring-white ${cat.dotClass}`}
                     />
                     <button
                       type="button"
@@ -675,14 +673,14 @@ export function InvestigationTimeline() {
 
                       <p
                         dir="auto"
-                        className="mt-2 text-sm leading-relaxed text-slate-900"
+                        className="mt-2 break-words text-sm leading-relaxed text-slate-900"
                       >
                         {evt.description}
                       </p>
 
-                      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+                      <div className="mt-3 flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
                         {evt.evidence && (
-                          <span className="truncate font-mono text-[11px]">
+                          <span className="min-w-0 max-w-full break-all font-mono text-[11px]">
                             Source: {evt.evidence.original_filename}
                           </span>
                         )}
@@ -718,7 +716,7 @@ export function InvestigationTimeline() {
           {/* Event Detail Panel */}
           <aside
             aria-label="Timeline event details"
-            className="rounded-xl border border-slate-200 bg-white p-5 lg:col-span-5"
+            className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 sm:p-5 lg:col-span-5"
           >
             <div className="border-b border-slate-200 pb-3">
               <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-600">
@@ -746,7 +744,7 @@ export function InvestigationTimeline() {
                     >
                       {cat.label}
                     </span>
-                    <span className="font-mono text-xs text-slate-500">
+                    <span className="break-all font-mono text-xs text-slate-500">
                       {selectedEvent.event_type}
                     </span>
                   </div>
@@ -755,27 +753,27 @@ export function InvestigationTimeline() {
                     <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                       Event Description
                     </p>
-                    <p dir="auto" className="mt-1 text-sm leading-relaxed text-slate-900">
+                    <p dir="auto" className="mt-1 break-words text-sm leading-relaxed text-slate-900">
                       {selectedEvent.description}
                     </p>
                   </div>
 
-                  <dl className="grid grid-cols-2 gap-3 text-xs">
-                    <div>
+                  <dl className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
+                    <div className="min-w-0">
                       <dt className="text-slate-500">Timestamp ({caseTz})</dt>
-                      <dd className="mt-0.5 font-medium text-slate-900">
+                      <dd className="mt-0.5 break-words font-medium text-slate-900">
                         {formatTimestamp(selectedEvent.event_time, caseTz)}
                       </dd>
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <dt className="text-slate-500">Importance</dt>
                       <dd className="mt-0.5 font-medium text-slate-900">
                         {selectedEvent.importance} / 5
                       </dd>
                     </div>
-                    <div className="col-span-2">
+                    <div className="min-w-0 sm:col-span-2">
                       <dt className="text-slate-500">Related Entity / Reference</dt>
-                      <dd className="mt-0.5 text-slate-900">
+                      <dd className="mt-0.5 break-words text-slate-900">
                         {demoMeta?.relatedEntities?.length
                           ? demoMeta.relatedEntities.join(", ")
                           : "No entity reference attached to this event."}
@@ -825,9 +823,9 @@ export function InvestigationTimeline() {
                         {selectedEvent.related_message_ids.map((mid) => (
                           <li
                             key={mid}
-                            className="flex items-center justify-between gap-2 rounded bg-slate-50 px-2.5 py-1.5 text-xs"
+                            className="flex flex-wrap items-center justify-between gap-2 rounded bg-slate-50 px-2.5 py-1.5 text-xs"
                           >
-                            <span className="truncate font-mono text-slate-800">{mid}</span>
+                            <span className="min-w-0 break-all font-mono text-slate-800">{mid}</span>
                             <Link
                               href={buildConversationHref(caseId, {
                                 messageId: mid,

@@ -11,10 +11,10 @@ import {
   classifyMessageScript,
   extractDeclaredLanguage,
   extractNormalizedText,
-  formatIsoDateForInput,
   getDateRangeError,
   isAbortError,
   isDemoId,
+  matchesDateRange,
   SCRIPT_META,
   type ScriptCategory,
   shortenHash,
@@ -31,6 +31,8 @@ import {
   listMessages,
 } from "@/lib/investigationApi";
 import type { CaseItem, EvidenceItem, MessageRead } from "@/lib/types";
+
+const MESSAGE_PAGE_SIZE = 200;
 
 interface ConversationGroup {
   key: string;
@@ -92,6 +94,10 @@ export function ConversationViewer() {
   const [messages, setMessages] = useState<MessageRead[]>(() =>
     initialDemoRequested ? buildDemoMessages(caseId) : []
   );
+  const [totalMessages, setTotalMessages] = useState(() =>
+    initialDemoRequested ? buildDemoMessages(caseId).length : 0
+  );
+  const [loadingMore, setLoadingMore] = useState(false);
   const [loading, setLoading] = useState(!initialDemoRequested);
   const [error, setError] = useState<string | null>(null);
   const [demoMode, setDemoMode] = useState(initialDemoRequested);
@@ -140,12 +146,15 @@ export function ConversationViewer() {
       requestSeqRef.current += 1;
       detailRequestSeqRef.current += 1;
       abortControllerRef.current?.abort();
+      const demoMsgs = buildDemoMessages(caseId);
       setError(null);
       setDetailLoading(false);
+      setLoadingMore(false);
       setMessageDetail(null);
       setDemoMode(true);
       setEvidenceItems(buildDemoEvidenceItems(caseId));
-      setMessages(buildDemoMessages(caseId));
+      setMessages(demoMsgs);
+      setTotalMessages(demoMsgs.length);
       setLoading(false);
       return;
     }
@@ -181,7 +190,7 @@ export function ConversationViewer() {
           source: sourceFilter !== "all" ? sourceFilter : undefined,
           date_from: dateFrom ? `${dateFrom}T00:00:00Z` : undefined,
           date_to: dateTo ? `${dateTo}T23:59:59Z` : undefined,
-          limit: 200,
+          limit: MESSAGE_PAGE_SIZE,
           offset: 0,
         }),
       ]);
@@ -189,6 +198,7 @@ export function ConversationViewer() {
       setCaseData(caseRes);
       setEvidenceItems(evidenceRes);
       setMessages(messageRes.items);
+      setTotalMessages(messageRes.total);
     } catch (err) {
       if (requestId !== requestSeqRef.current || demoModeRef.current || isAbortError(err)) {
         return;
@@ -200,9 +210,11 @@ export function ConversationViewer() {
           : "Unable to load messages from the backend API. You can retry or switch to Demonstration Data."
       );
       setMessages([]);
+      setTotalMessages(0);
     } finally {
       if (requestId === requestSeqRef.current && !demoModeRef.current) {
         setLoading(false);
+        setLoadingMore(false);
       }
     }
   }, [
@@ -221,17 +233,64 @@ export function ConversationViewer() {
     void loadLiveData();
   }, [demoMode, loadLiveData]);
 
+  async function loadMoreMessages() {
+    if (demoModeRef.current || loading || loadingMore || messages.length >= totalMessages) {
+      return;
+    }
+    const requestId = requestSeqRef.current;
+    setLoadingMore(true);
+    setError(null);
+    try {
+      const nextPage = await listMessages(caseId, {
+        evidence_id: evidenceFilter || undefined,
+        q: searchQuery.trim() || undefined,
+        sender: senderFilter !== "all" ? senderFilter : undefined,
+        source: sourceFilter !== "all" ? sourceFilter : undefined,
+        date_from: dateFrom ? `${dateFrom}T00:00:00Z` : undefined,
+        date_to: dateTo ? `${dateTo}T23:59:59Z` : undefined,
+        limit: MESSAGE_PAGE_SIZE,
+        offset: messages.length,
+      });
+      if (requestId !== requestSeqRef.current || demoModeRef.current) return;
+      setMessages((prev) => {
+        const seen = new Set(prev.map((m) => m.id));
+        const merged = [...prev];
+        for (const item of nextPage.items) {
+          if (!seen.has(item.id)) {
+            seen.add(item.id);
+            merged.push(item);
+          }
+        }
+        return merged;
+      });
+      setTotalMessages(nextPage.total);
+    } catch (err) {
+      if (requestId !== requestSeqRef.current || demoModeRef.current || isAbortError(err)) {
+        return;
+      }
+      const classified = classifyApiError(err, "Failed to load additional messages.");
+      setError(classified.message);
+    } finally {
+      if (requestId === requestSeqRef.current && !demoModeRef.current) {
+        setLoadingMore(false);
+      }
+    }
+  }
+
   function activateDemoMode() {
     demoModeRef.current = true;
     requestSeqRef.current += 1;
     detailRequestSeqRef.current += 1;
     abortControllerRef.current?.abort();
+    const demoMsgs = buildDemoMessages(caseId);
     setError(null);
     setDetailLoading(false);
+    setLoadingMore(false);
     setMessageDetail(null);
     setDemoMode(true);
     setEvidenceItems(buildDemoEvidenceItems(caseId));
-    setMessages(buildDemoMessages(caseId));
+    setMessages(demoMsgs);
+    setTotalMessages(demoMsgs.length);
     setLoading(false);
   }
 
@@ -248,6 +307,8 @@ export function ConversationViewer() {
     setSelectedMessageId("");
     setMessageDetail(null);
     setDetailLoading(false);
+    setLoadingMore(false);
+    setTotalMessages(0);
     setError(null);
     setDemoMode(false);
   }
@@ -274,9 +335,9 @@ export function ConversationViewer() {
         declaredLanguage: extractDeclaredLanguage(msg.raw_metadata),
       });
       if (scriptFilter !== "all" && script !== scriptFilter) return false;
-      const msgDate = formatIsoDateForInput(msg.timestamp ?? msg.provenance.timestamp);
-      if (dateFrom && msgDate && msgDate < dateFrom) return false;
-      if (dateTo && msgDate && msgDate > dateTo) return false;
+      if (!matchesDateRange(msg.timestamp ?? msg.provenance.timestamp, dateFrom, dateTo)) {
+        return false;
+      }
       if (q) {
         const meta = msg.raw_metadata;
         const normalized = extractNormalizedText(meta)?.text ?? "";
@@ -472,7 +533,7 @@ export function ConversationViewer() {
   const caseTz = caseData?.tz || "Asia/Kolkata";
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <InvestigationCaseHeader
         caseId={caseId}
         caseData={caseData}
@@ -531,10 +592,10 @@ export function ConversationViewer() {
       {/* Search & Filter Toolbar */}
       <section
         aria-label="Conversation filters"
-        className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs"
+        className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-xs"
       >
-        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-6">
-          <div className="lg:col-span-2">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+          <div className="min-w-0 sm:col-span-2 lg:col-span-2">
             <label htmlFor="conv-search" className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
               Search Messages
             </label>
@@ -544,7 +605,7 @@ export function ConversationViewer() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search original text, Manglish, മലയാളം, sender..."
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
+              className="mt-1 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
             />
           </div>
 
@@ -637,14 +698,35 @@ export function ConversationViewer() {
           </p>
         )}
 
+        {!demoMode && !dateRangeError && totalMessages > messages.length && (
+          <div
+            role="status"
+            className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-900"
+          >
+            <p>
+              Showing the first <strong>{messages.length}</strong> of{" "}
+              <strong>{totalMessages}</strong> matching messages. Narrow filters or load the next
+              page to inspect additional messages.
+            </p>
+            <button
+              type="button"
+              onClick={() => void loadMoreMessages()}
+              disabled={loadingMore}
+              className="shrink-0 rounded-md border border-sky-300 bg-white px-2.5 py-1 text-xs font-semibold text-sky-900 hover:bg-sky-100 disabled:opacity-60"
+            >
+              {loadingMore ? "Loading..." : `Load Next ${Math.min(MESSAGE_PAGE_SIZE, totalMessages - messages.length)}`}
+            </button>
+          </div>
+        )}
+
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3 text-xs text-slate-600">
-          <div className="flex flex-wrap items-center gap-3">
-            <label className="inline-flex items-center gap-1.5">
+          <div className="flex min-w-0 flex-wrap items-center gap-3">
+            <label className="flex min-w-0 flex-wrap items-center gap-1.5">
               <span className="font-medium text-slate-500">Platform:</span>
               <select
                 value={sourceFilter}
                 onChange={(e) => setSourceFilter(e.target.value)}
-                className="rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800"
+                className="min-w-0 rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800"
               >
                 <option value="all">All</option>
                 {sourceOptions.map((src) => (
@@ -654,12 +736,12 @@ export function ConversationViewer() {
                 ))}
               </select>
             </label>
-            <label className="inline-flex items-center gap-1.5">
+            <label className="flex w-full min-w-0 flex-wrap items-center gap-1.5 sm:w-auto">
               <span className="font-medium text-slate-500">Evidence:</span>
               <select
                 value={evidenceFilter}
                 onChange={(e) => setEvidenceFilter(e.target.value)}
-                className="max-w-[260px] truncate rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800"
+                className="w-full min-w-0 truncate rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800 sm:w-auto sm:max-w-[260px]"
               >
                 <option value="">All evidence files</option>
                 {evidenceItems.map((ev) => (
@@ -672,6 +754,9 @@ export function ConversationViewer() {
             <span>
               Showing <strong className="text-slate-900">{filteredMessages.length}</strong> message(s) in{" "}
               <strong className="text-slate-900">{groups.length}</strong> conversation(s)
+              {!demoMode && totalMessages > messages.length
+                ? ` (${messages.length} of ${totalMessages} loaded)`
+                : ""}
             </span>
           </div>
 
@@ -729,11 +814,11 @@ export function ConversationViewer() {
           </div>
         </div>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-12">
+        <div className="grid min-w-0 gap-4 lg:grid-cols-12">
           {/* Column 1: Conversation List */}
           <aside
             aria-label="Conversation threads"
-            className="rounded-xl border border-slate-200 bg-white lg:col-span-3"
+            className="min-w-0 rounded-xl border border-slate-200 bg-white lg:col-span-3"
           >
             <div className="border-b border-slate-200 px-4 py-3">
               <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-600">
@@ -793,7 +878,7 @@ export function ConversationViewer() {
           {/* Column 2: Verbatim Message Stream */}
           <section
             aria-label="Conversation message list"
-            className="rounded-xl border border-slate-200 bg-white lg:col-span-5"
+            className="min-w-0 rounded-xl border border-slate-200 bg-white lg:col-span-5"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
               <div className="min-w-0">
@@ -911,7 +996,7 @@ export function ConversationViewer() {
           {/* Column 3: Message Detail & Source Provenance Panel */}
           <aside
             aria-label="Message details and source evidence"
-            className="rounded-xl border border-slate-200 bg-white p-4 lg:col-span-4"
+            className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 lg:col-span-4"
           >
             <div className="flex items-center justify-between border-b border-slate-200 pb-3">
               <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-600">
@@ -1005,34 +1090,34 @@ export function ConversationViewer() {
                   </div>
 
                   {/* Metadata */}
-                  <dl className="grid grid-cols-2 gap-x-3 gap-y-2.5 text-xs">
-                    <div>
+                  <dl className="grid grid-cols-1 gap-x-3 gap-y-2.5 text-xs sm:grid-cols-2">
+                    <div className="min-w-0">
                       <dt className="text-slate-500">Sender</dt>
-                      <dd className="mt-0.5 font-medium text-slate-900">
+                      <dd className="mt-0.5 break-words font-medium text-slate-900">
                         {selectedMessage.sender || "Unknown"}
                       </dd>
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <dt className="text-slate-500">Recipient</dt>
-                      <dd className="mt-0.5 font-medium text-slate-900">
+                      <dd className="mt-0.5 break-words font-medium text-slate-900">
                         {selectedMessage.receiver || "Unspecified"}
                       </dd>
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <dt className="text-slate-500">Original Message ID</dt>
                       <dd className="mt-0.5 break-all font-mono text-slate-900">
                         {selectedMessage.message_id_original ?? selectedMessage.id}
                       </dd>
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <dt className="text-slate-500">Raw Source Timestamp</dt>
-                      <dd className="mt-0.5 font-mono text-slate-900">
+                      <dd className="mt-0.5 break-words font-mono text-slate-900">
                         {selectedMessage.provenance.ts_raw ?? "Unavailable"}
                       </dd>
                     </div>
-                    <div className="col-span-2">
+                    <div className="min-w-0 sm:col-span-2">
                       <dt className="text-slate-500">Normalized Timestamp ({caseTz})</dt>
-                      <dd className="mt-0.5 font-medium text-slate-900">
+                      <dd className="mt-0.5 break-words font-medium text-slate-900">
                         {selectedMessage.timestamp
                           ? formatTimestamp(selectedMessage.timestamp, caseTz)
                           : "Unavailable"}

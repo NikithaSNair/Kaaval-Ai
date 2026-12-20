@@ -106,7 +106,7 @@ export function classifyMessageScript(
   content: string,
   options?: { isMedia?: boolean; declaredLanguage?: string | null }
 ): ScriptCategory {
-  if (options?.isMedia && !content.trim()) {
+  if (options?.isMedia) {
     return "numeric_or_media";
   }
 
@@ -341,6 +341,21 @@ export function getDateRangeError(dateFrom: string, dateTo: string): string | nu
     return "Date From cannot be later than Date To.";
   }
   return null;
+}
+
+export function matchesDateRange(
+  iso: string | null | undefined,
+  dateFrom: string,
+  dateTo: string
+): boolean {
+  const from = dateFrom.trim();
+  const to = dateTo.trim();
+  if (!from && !to) return true;
+  const datePart = formatIsoDateForInput(iso);
+  if (!datePart) return false;
+  if (from && datePart < from) return false;
+  if (to && datePart > to) return false;
+  return true;
 }
 
 export function isAbortError(err: unknown): boolean {

@@ -11,6 +11,7 @@ import {
   getDateRangeError,
   isAbortError,
   isDemoId,
+  matchesDateRange,
   normalizeTimelineCategory,
   safeCsvCell,
   shortenHash,
@@ -147,4 +148,30 @@ test("isDemoId and demo-aware href builders preserve demo mode, evidenceId, and 
   );
 });
 
+test("classifyMessageScript classifies isMedia messages with placeholder or caption text as media", () => {
+  assert.equal(
+    classifyMessageScript("[Image attachment omitted in demonstration fixture]", {
+      isMedia: true,
+    }),
+    "numeric_or_media"
+  );
+  assert.equal(
+    classifyMessageScript("Photo caption in English", {
+      isMedia: true,
+      declaredLanguage: "ENGLISH",
+    }),
+    "numeric_or_media"
+  );
+});
+
+test("matchesDateRange excludes missing or invalid timestamps when date bounds are active", () => {
+  assert.equal(matchesDateRange(null, "", ""), true);
+  assert.equal(matchesDateRange("invalid-date", "", ""), true);
+  assert.equal(matchesDateRange(null, "2026-12-08", ""), false);
+  assert.equal(matchesDateRange(undefined, "", "2026-12-10"), false);
+  assert.equal(matchesDateRange("not-a-date", "2026-12-08", "2026-12-10"), false);
+  assert.equal(matchesDateRange("2026-12-09T10:00:00Z", "2026-12-08", "2026-12-10"), true);
+  assert.equal(matchesDateRange("2026-12-07T23:59:59Z", "2026-12-08", "2026-12-10"), false);
+  assert.equal(matchesDateRange("2026-12-11T00:00:00Z", "2026-12-08", "2026-12-10"), false);
+});
 

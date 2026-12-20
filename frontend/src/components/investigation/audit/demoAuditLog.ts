@@ -38,11 +38,10 @@ export interface DemoAuditLogEntry {
 export const DEMO_AUDIT_NOTICE =
   "Demonstration audit records displayed. No backend case audit-log endpoint is currently wired in frontend/src/lib/investigationApi.ts; these entries are synthetic placeholders for interface review only.";
 
-export function buildDemoAuditEntries(
-  caseId: string,
-  caseNumber?: string | null
-): DemoAuditLogEntry[] {
-  const ref = caseNumber || `DEMO-${caseId.slice(0, 8).toUpperCase()}`;
+export const DEMO_AUDIT_CASE_REF = "DEMO-CASE-001";
+
+export function buildDemoAuditEntries(): DemoAuditLogEntry[] {
+  const ref = DEMO_AUDIT_CASE_REF;
 
   return [
     {

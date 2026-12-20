@@ -7,19 +7,21 @@ import { formatTimestamp } from "@/components/Badges";
 import { InvestigationCaseHeader } from "@/components/investigation/InvestigationCaseHeader";
 import {
   buildEvidenceHref,
-  formatIsoDateForInput,
   getDateRangeError,
   isAbortError,
+  matchesDateRange,
   safeCsvCell,
 } from "@/components/investigation/languageUtils";
 import {
   type AuditActionType,
   type AuditResultStatus,
   buildDemoAuditEntries,
+  DEMO_AUDIT_CASE_REF,
   DEMO_AUDIT_NOTICE,
   type DemoAuditLogEntry,
 } from "@/components/investigation/audit/demoAuditLog";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
+import { classifyApiError } from "@/lib/investigationApi";
 import type { CaseItem } from "@/lib/types";
 
 const ACTION_OPTIONS: Array<{ value: AuditActionType; label: string }> = [
@@ -52,6 +54,7 @@ export function AuditLogViewer() {
 
   const [caseData, setCaseData] = useState<CaseItem | null>(null);
   const [loadingCase, setLoadingCase] = useState(true);
+  const [caseError, setCaseError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [actionFilter, setActionFilter] = useState<AuditActionType | "all">("all");
   const [officerFilter, setOfficerFilter] = useState("all");
@@ -78,6 +81,7 @@ export function AuditLogViewer() {
     abortControllerRef.current = controller;
 
     setLoadingCase(true);
+    setCaseError(null);
     try {
       const caseRes = await api<CaseItem>(`/api/v1/cases/${encodeURIComponent(caseId)}`, {
         signal: controller.signal,
@@ -86,8 +90,13 @@ export function AuditLogViewer() {
       setCaseData(caseRes);
     } catch (err) {
       if (requestId !== requestSeqRef.current || isAbortError(err)) return;
-      // Keep audit demo view usable even when case API is unreachable during review
+      const classified = classifyApiError(err, "Failed to load case context.");
       setCaseData(null);
+      setCaseError(
+        err instanceof ApiError
+          ? classified.message
+          : "Unable to load live case metadata. Showing synthetic demonstration audit fixtures only."
+      );
     } finally {
       if (requestId === requestSeqRef.current) {
         setLoadingCase(false);
@@ -99,10 +108,7 @@ export function AuditLogViewer() {
     void loadCaseContext();
   }, [loadCaseContext]);
 
-  const entries = useMemo(
-    () => buildDemoAuditEntries(caseId, caseData?.case_number),
-    [caseId, caseData?.case_number]
-  );
+  const entries = useMemo(() => buildDemoAuditEntries(), []);
 
   const officerOptions = useMemo(() => {
     const set = new Set<string>();
@@ -120,9 +126,7 @@ export function AuditLogViewer() {
         if (actionFilter !== "all" && entry.action !== actionFilter) return false;
         if (officerFilter !== "all" && entry.officerName !== officerFilter) return false;
         if (statusFilter !== "all" && entry.status !== statusFilter) return false;
-        const entryDate = formatIsoDateForInput(entry.timestamp);
-        if (dateFrom && entryDate && entryDate < dateFrom) return false;
-        if (dateTo && entryDate && entryDate > dateTo) return false;
+        if (!matchesDateRange(entry.timestamp, dateFrom, dateTo)) return false;
         if (q) {
           const haystack = [
             entry.officerName,
@@ -200,7 +204,7 @@ export function AuditLogViewer() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `DEMO_audit_log_${caseData?.case_number ?? caseId.slice(0, 8)}.csv`;
+    link.download = `DEMO_audit_log_${DEMO_AUDIT_CASE_REF}.csv`;
     link.click();
     URL.revokeObjectURL(url);
   }
@@ -210,7 +214,7 @@ export function AuditLogViewer() {
   const warningCount = entries.filter((e) => e.status === "warning").length;
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <InvestigationCaseHeader
         caseId={caseId}
         caseData={caseData}
@@ -230,6 +234,24 @@ export function AuditLogViewer() {
           <strong className="font-semibold">Demonstration Data Only:</strong> {DEMO_AUDIT_NOTICE}
         </p>
       </div>
+
+      {caseError && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900"
+        >
+          <p className="min-w-0 break-words">
+            <strong className="font-semibold">Case context unavailable:</strong> {caseError}
+          </p>
+          <button
+            type="button"
+            onClick={() => void loadCaseContext()}
+            className="shrink-0 rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-medium text-rose-900 hover:bg-rose-100"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* Summary Metrics */}
       <section className="grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -254,10 +276,10 @@ export function AuditLogViewer() {
       {/* Filter Bar */}
       <section
         aria-label="Audit log filters"
-        className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs"
+        className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-xs"
       >
-        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-6">
-          <div className="lg:col-span-2">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+          <div className="min-w-0 sm:col-span-2 lg:col-span-2">
             <label htmlFor="audit-search" className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
               Search Audit Trail
             </label>
@@ -267,7 +289,7 @@ export function AuditLogViewer() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search officer, resource, action, summary..."
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
+              className="mt-1 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
             />
           </div>
 
@@ -394,11 +416,11 @@ export function AuditLogViewer() {
         )}
       </section>
 
-      <div className="grid gap-4 lg:grid-cols-12">
+      <div className="grid min-w-0 gap-4 2xl:grid-cols-12">
         {/* Audit Table */}
         <section
           aria-label="Audit entries table"
-          className="overflow-hidden rounded-xl border border-slate-200 bg-white lg:col-span-8"
+          className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white 2xl:col-span-8"
         >
           {filteredEntries.length === 0 ? (
             <div className="p-10 text-center text-sm text-slate-500">
@@ -407,16 +429,16 @@ export function AuditLogViewer() {
                 : "No audit log entries match the active filters."}
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
+            <div className="w-full overflow-x-auto">
+              <table className="w-full table-auto text-left text-sm">
                 <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                   <tr>
-                    <th scope="col" className="px-4 py-3">Timestamp</th>
-                    <th scope="col" className="px-4 py-3">Officer / User</th>
-                    <th scope="col" className="px-4 py-3">Action</th>
-                    <th scope="col" className="px-4 py-3">Resource</th>
-                    <th scope="col" className="px-4 py-3">Case Ref</th>
-                    <th scope="col" className="px-4 py-3">Result</th>
+                    <th scope="col" className="px-3 py-2.5">Timestamp</th>
+                    <th scope="col" className="px-3 py-2.5">Officer / User</th>
+                    <th scope="col" className="px-3 py-2.5">Action</th>
+                    <th scope="col" className="px-3 py-2.5">Resource</th>
+                    <th scope="col" className="px-3 py-2.5">Case Ref</th>
+                    <th scope="col" className="px-3 py-2.5">Result</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -432,7 +454,7 @@ export function AuditLogViewer() {
                           isSelected ? "bg-sky-50/70" : "hover:bg-slate-50"
                         }`}
                       >
-                        <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-700">
+                        <td className="px-3 py-2.5 font-mono text-xs text-slate-700">
                           <button
                             type="button"
                             aria-pressed={isSelected}
@@ -446,24 +468,24 @@ export function AuditLogViewer() {
                             {formattedTs}
                           </button>
                         </td>
-                        <td className="px-4 py-3">
-                          <p className="text-xs font-semibold text-slate-900">
+                        <td className="px-3 py-2.5">
+                          <p className="break-words text-xs font-semibold text-slate-900">
                             {entry.officerName}
                           </p>
                           <p className="font-mono text-[11px] text-slate-500">
                             {entry.officerId}
                           </p>
                         </td>
-                        <td className="px-4 py-3 text-xs font-medium text-slate-900">
+                        <td className="px-3 py-2.5 text-xs font-medium text-slate-900">
                           {entry.actionLabel}
                         </td>
-                        <td className="max-w-[200px] truncate px-4 py-3 font-mono text-xs text-slate-700">
+                        <td className="max-w-[220px] break-all px-3 py-2.5 font-mono text-xs text-slate-700">
                           {entry.resourceLabel}
                         </td>
-                        <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-600">
+                        <td className="whitespace-nowrap px-3 py-2.5 font-mono text-xs text-slate-600">
                           {entry.caseReference}
                         </td>
-                        <td className="whitespace-nowrap px-4 py-3">
+                        <td className="whitespace-nowrap px-3 py-2.5">
                           <span
                             className={`inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-semibold capitalize ${STATUS_BADGE_STYLE[entry.status]}`}
                           >
@@ -482,7 +504,7 @@ export function AuditLogViewer() {
         {/* Audit Detail Panel */}
         <aside
           aria-label="Audit entry details"
-          className="rounded-xl border border-slate-200 bg-white p-5 lg:col-span-4"
+          className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 sm:p-5 2xl:col-span-4"
         >
           <div className="border-b border-slate-200 pb-3">
             <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-600">
@@ -522,29 +544,29 @@ export function AuditLogViewer() {
                 <p className="mt-1 leading-relaxed text-slate-700">{selectedEntry.summary}</p>
               </div>
 
-              <dl className="grid grid-cols-2 gap-3 border-t border-slate-100 pt-3">
-                <div>
+              <dl className="grid grid-cols-1 gap-3 border-t border-slate-100 pt-3 sm:grid-cols-2">
+                <div className="min-w-0">
                   <dt className="text-slate-500">Timestamp ({caseTz})</dt>
-                  <dd className="mt-0.5 font-mono text-slate-900">
+                  <dd className="mt-0.5 break-words font-mono text-slate-900">
                     {formatTimestamp(selectedEntry.timestamp, caseTz)}
                   </dd>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <dt className="text-slate-500">Case Reference</dt>
-                  <dd className="mt-0.5 font-mono text-slate-900">
+                  <dd className="mt-0.5 break-all font-mono text-slate-900">
                     {selectedEntry.caseReference}
                   </dd>
                 </div>
-                <div className="col-span-2">
+                <div className="min-w-0 sm:col-span-2">
                   <dt className="text-slate-500">Officer / User</dt>
-                  <dd className="mt-0.5 font-medium text-slate-900">
+                  <dd className="mt-0.5 break-words font-medium text-slate-900">
                     {selectedEntry.officerName} ({selectedEntry.officerId})
                   </dd>
-                  <dd className="font-mono text-[11px] text-slate-500">
+                  <dd className="break-all font-mono text-[11px] text-slate-500">
                     {selectedEntry.officerEmail}
                   </dd>
                 </div>
-                <div className="col-span-2">
+                <div className="min-w-0 sm:col-span-2">
                   <dt className="text-slate-500">Resource</dt>
                   <dd className="mt-0.5 break-all font-mono text-slate-900">
                     {selectedEntry.resourceLabel}
