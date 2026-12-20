@@ -189,6 +189,12 @@ export function HumanReviewView({ caseId }: HumanReviewViewProps) {
     return queueItems[0] ?? null;
   }, [queueItems, selectedId]);
 
+  const isUnavailableMlStage =
+    selectedItem?.kind === "ml_stage" && !selectedItem.prediction.isDemoData;
+
+  const unavailableMlTooltip =
+    "Disabled: ML inference endpoint is not deployed and no supporting evidence is available yet.";
+
   async function handleDecision(choice: HumanDecisionChoice) {
     if (!selectedItem) return;
     setFeedback(null);
@@ -196,6 +202,7 @@ export function HumanReviewView({ caseId }: HumanReviewViewProps) {
 
     const validation = validateReviewAction({
       isLiveFinding: selectedItem.kind === "live_indicator",
+      isUnavailableMlStage,
       role,
       currentStatus:
         selectedItem.kind === "live_indicator"
@@ -729,6 +736,8 @@ export function HumanReviewView({ caseId }: HumanReviewViewProps) {
                         ? canWriteLive
                           ? "Actions on this live finding save directly to the backend audit trail. A note is required to Reject."
                           : "Read-only role: you can inspect findings and evidence, but cannot submit backend reviews."
+                        : isUnavailableMlStage
+                        ? "Unavailable: ML inference endpoint is not deployed and no supporting evidence is available yet. Review actions are disabled until live ML stage analysis is available."
                         : "Local demonstration mode: actions update browser state only and are NOT permanently saved."}
                     </p>
 
@@ -743,9 +752,11 @@ export function HumanReviewView({ caseId }: HumanReviewViewProps) {
                         id="review-notes"
                         rows={3}
                         value={noteInput}
+                        disabled={submitting || isUnavailableMlStage}
+                        title={isUnavailableMlStage ? unavailableMlTooltip : undefined}
                         onChange={(e) => setNoteInput(e.target.value)}
                         placeholder="Summarize context, multilingual meaning, evidence reference, or reason for decision..."
-                        className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+                        className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500"
                       />
                     </div>
 
@@ -754,6 +765,7 @@ export function HumanReviewView({ caseId }: HumanReviewViewProps) {
                         type="button"
                         disabled={
                           submitting ||
+                          isUnavailableMlStage ||
                           (selectedItem.kind === "live_indicator" &&
                             (!canWriteLive ||
                               !canTransitionLiveFinding(
@@ -761,6 +773,7 @@ export function HumanReviewView({ caseId }: HumanReviewViewProps) {
                                 "accepted"
                               )))
                         }
+                        title={isUnavailableMlStage ? unavailableMlTooltip : undefined}
                         onClick={() => void handleDecision("confirm")}
                         className="rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
                       >
@@ -771,6 +784,7 @@ export function HumanReviewView({ caseId }: HumanReviewViewProps) {
                         type="button"
                         disabled={
                           submitting ||
+                          isUnavailableMlStage ||
                           (selectedItem.kind === "live_indicator" &&
                             (!canWriteLive ||
                               !canTransitionLiveFinding(
@@ -778,6 +792,7 @@ export function HumanReviewView({ caseId }: HumanReviewViewProps) {
                                 "rejected"
                               )))
                         }
+                        title={isUnavailableMlStage ? unavailableMlTooltip : undefined}
                         onClick={() => void handleDecision("reject")}
                         className="rounded-lg bg-rose-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-rose-800 disabled:cursor-not-allowed disabled:opacity-50"
                       >
@@ -788,6 +803,7 @@ export function HumanReviewView({ caseId }: HumanReviewViewProps) {
                         type="button"
                         disabled={
                           submitting ||
+                          isUnavailableMlStage ||
                           (selectedItem.kind === "live_indicator" &&
                             (!canWriteLive ||
                               !canTransitionLiveFinding(
@@ -795,6 +811,7 @@ export function HumanReviewView({ caseId }: HumanReviewViewProps) {
                                 "needs_review"
                               )))
                         }
+                        title={isUnavailableMlStage ? unavailableMlTooltip : undefined}
                         onClick={() => void handleDecision("uncertain")}
                         className="rounded-lg border border-amber-400 bg-amber-100 px-3.5 py-2 text-xs font-semibold text-amber-950 hover:bg-amber-200 disabled:cursor-not-allowed disabled:opacity-50"
                       >

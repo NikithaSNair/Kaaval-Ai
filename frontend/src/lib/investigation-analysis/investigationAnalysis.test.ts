@@ -84,6 +84,21 @@ test("role-based restrictions and mandatory reject notes are enforced", () => {
     note: "Attempting invalid transition",
   });
   assert.equal(alreadyAcceptedBlocked.allowed, false);
+
+  for (const choice of ["confirm", "reject", "uncertain"] as const) {
+    const unavailableMlBlocked = validateReviewAction({
+      isLiveFinding: false,
+      isUnavailableMlStage: true,
+      role: "investigator",
+      choice,
+      note: "Test note",
+    });
+    assert.equal(unavailableMlBlocked.allowed, false);
+    assert.ok(
+      unavailableMlBlocked.reason?.toLowerCase().includes("unavailable"),
+      `Expected unavailable reason for ${choice}`
+    );
+  }
 });
 
 test("report section availability never labels demo, truncated, or failed sections as live", () => {

@@ -57,6 +57,7 @@ export interface ReviewValidationResult {
 
 export function validateReviewAction(input: {
   isLiveFinding: boolean;
+  isUnavailableMlStage?: boolean;
   role: UserRole | null;
   currentStatus?: string;
   choice: HumanDecisionChoice;
@@ -64,6 +65,15 @@ export function validateReviewAction(input: {
 }): ReviewValidationResult {
   const targetStatus = decisionToBackendStatus(input.choice);
   const trimmedNote = input.note.trim();
+
+  if (input.isUnavailableMlStage) {
+    return {
+      allowed: false,
+      reason:
+        "ML stage classification is unavailable because the inference endpoint is not deployed and no supporting evidence is available yet.",
+      targetStatus,
+    };
+  }
 
   if (input.choice === "reject" && !trimmedNote) {
     return {
