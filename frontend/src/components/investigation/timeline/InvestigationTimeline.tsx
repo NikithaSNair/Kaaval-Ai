@@ -18,6 +18,7 @@ import {
   formatIsoDateForInput,
   getDateRangeError,
   isAbortError,
+  isDemoId,
   normalizeTimelineCategory,
   shortenHash,
   type TimelineEventCategory,
@@ -100,18 +101,30 @@ export function InvestigationTimeline() {
   const searchParams = useSearchParams();
   const caseId = params.id;
   const initialEvidenceId = searchParams.get("evidenceId") ?? "";
+  const initialMessageId = searchParams.get("messageId") ?? "";
+  const initialDemoRequested =
+    searchParams.get("demo") === "1" ||
+    isDemoId(initialEvidenceId) ||
+    isDemoId(initialMessageId);
 
   const [caseData, setCaseData] = useState<CaseItem | null>(null);
-  const [evidenceItems, setEvidenceItems] = useState<EvidenceItem[]>([]);
-  const [events, setEvents] = useState<TimelineEventRead[]>([]);
-  const [totalEvents, setTotalEvents] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const [evidenceItems, setEvidenceItems] = useState<EvidenceItem[]>(() =>
+    initialDemoRequested ? buildDemoEvidenceItems(caseId) : []
+  );
+  const [events, setEvents] = useState<TimelineEventRead[]>(() =>
+    initialDemoRequested ? buildDemoTimelineEvents(caseId) : []
+  );
+  const [totalEvents, setTotalEvents] = useState(() =>
+    initialDemoRequested ? buildDemoTimelineEvents(caseId).length : 0
+  );
+  const [loading, setLoading] = useState(!initialDemoRequested);
   const [error, setError] = useState<string | null>(null);
-  const [demoMode, setDemoMode] = useState(false);
+  const [demoMode, setDemoMode] = useState(initialDemoRequested);
 
   const requestSeqRef = useRef(0);
   const abortControllerRef = useRef<AbortController | null>(null);
-  const demoModeRef = useRef(false);
+  const demoModeRef = useRef(initialDemoRequested);
+  const appliedInitialMessageRef = useRef(false);
 
   // Filters
   const [searchQuery, setSearchQuery] = useState("");
@@ -139,6 +152,20 @@ export function InvestigationTimeline() {
 
   const loadLiveData = useCallback(async () => {
     if (demoModeRef.current) return;
+
+    if (isDemoId(evidenceFilter)) {
+      demoModeRef.current = true;
+      requestSeqRef.current += 1;
+      abortControllerRef.current?.abort();
+      const demoEvents = buildDemoTimelineEvents(caseId);
+      setError(null);
+      setDemoMode(true);
+      setEvidenceItems(buildDemoEvidenceItems(caseId));
+      setEvents(demoEvents);
+      setTotalEvents(demoEvents.length);
+      setLoading(false);
+      return;
+    }
 
     if (dateRangeError) {
       requestSeqRef.current += 1;
@@ -243,8 +270,12 @@ export function InvestigationTimeline() {
 
   function exitDemoMode() {
     demoModeRef.current = false;
+    appliedInitialMessageRef.current = true;
     requestSeqRef.current += 1;
     abortControllerRef.current?.abort();
+    if (isDemoId(evidenceFilter)) {
+      setEvidenceFilter("");
+    }
     setSelectedEventId(null);
     setError(null);
     setDemoMode(false);
@@ -297,10 +328,28 @@ export function InvestigationTimeline() {
       setSelectedEventId(null);
       return;
     }
+    if (!appliedInitialMessageRef.current && initialMessageId) {
+      const exactMessageEvent = filteredEvents.find(
+        (e) =>
+          e.related_message_ids.includes(initialMessageId) &&
+          normalizeTimelineCategory(e.event_type) === "message"
+      );
+      const linkedEvent =
+        exactMessageEvent ??
+        filteredEvents.find((e) => e.related_message_ids.includes(initialMessageId));
+      if (linkedEvent) {
+        appliedInitialMessageRef.current = true;
+        setSelectedEventId(linkedEvent.id);
+        return;
+      }
+      if (!loading) {
+        appliedInitialMessageRef.current = true;
+      }
+    }
     if (!selectedEventId || !filteredEvents.some((e) => e.id === selectedEventId)) {
       setSelectedEventId(filteredEvents[0].id);
     }
-  }, [filteredEvents, selectedEventId]);
+  }, [filteredEvents, selectedEventId, initialMessageId, loading]);
 
   const selectedEvent = useMemo(
     () => filteredEvents.find((e) => e.id === selectedEventId) ?? null,
@@ -308,6 +357,7 @@ export function InvestigationTimeline() {
   );
 
   function resetFilters() {
+    appliedInitialMessageRef.current = true;
     setSearchQuery("");
     setCategoryFilter("all");
     setEvidenceFilter("");
@@ -596,7 +646,10 @@ export function InvestigationTimeline() {
                     />
                     <button
                       type="button"
-                      onClick={() => setSelectedEventId(evt.id)}
+                      onClick={() => {
+                        appliedInitialMessageRef.current = true;
+                        setSelectedEventId(evt.id);
+                      }}
                       aria-pressed={isSelected}
                       className={`block w-full cursor-pointer rounded-xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 ${
                         isSelected
@@ -779,6 +832,10 @@ export function InvestigationTimeline() {
                               href={buildConversationHref(caseId, {
                                 messageId: mid,
                                 evidenceId: selectedEvent.evidence_file_id,
+                                demo:
+                                  demoMode ||
+                                  isDemoId(mid) ||
+                                  isDemoId(selectedEvent.evidence_file_id),
                               })}
                               className="shrink-0 font-medium text-sky-700 hover:underline"
                             >
@@ -811,7 +868,9 @@ export function InvestigationTimeline() {
                           SHA-256: {shortenHash(selectedEvent.evidence.sha256_hash, 10)}
                         </p>
                         <Link
-                          href={buildEvidenceHref(caseId, selectedEvent.evidence.evidence_id)}
+                          href={buildEvidenceHref(caseId, selectedEvent.evidence.evidence_id, {
+                            demo: demoMode || isDemoId(selectedEvent.evidence.evidence_id),
+                          })}
                           className="inline-flex items-center rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
                         >
                           Open Source Evidence &rarr;

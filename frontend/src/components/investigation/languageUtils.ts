@@ -242,21 +242,50 @@ export function shortenHash(hash: string | null | undefined, visible = 12): stri
   return `${hash.slice(0, visible)}…${hash.slice(-8)}`;
 }
 
-export function buildEvidenceHref(caseId: string, evidenceId?: string | null): string {
+export function isDemoId(id: string | null | undefined): boolean {
+  return typeof id === "string" && id.trim().toLowerCase().startsWith("demo-");
+}
+
+export function buildEvidenceHref(
+  caseId: string,
+  evidenceId?: string | null,
+  options?: { demo?: boolean }
+): string {
   const base = `/cases/${encodeURIComponent(caseId)}`;
-  if (!evidenceId) return base;
-  return `${base}?evidence=${encodeURIComponent(evidenceId)}`;
+  const pairs: string[] = [];
+  if (evidenceId) pairs.push(`evidence=${encodeURIComponent(evidenceId)}`);
+  if (options?.demo || isDemoId(evidenceId)) pairs.push("demo=1");
+  return `${base}${pairs.length > 0 ? `?${pairs.join("&")}` : ""}`;
 }
 
 export function buildConversationHref(
   caseId: string,
-  options?: { messageId?: string | null; evidenceId?: string | null }
+  options?: { messageId?: string | null; evidenceId?: string | null; demo?: boolean }
 ): string {
-  const params = new URLSearchParams();
-  if (options?.evidenceId) params.set("evidenceId", options.evidenceId);
-  if (options?.messageId) params.set("messageId", options.messageId);
-  const qs = params.toString();
-  return `/cases/${encodeURIComponent(caseId)}/investigation/conversations${qs ? `?${qs}` : ""}`;
+  const pairs: string[] = [];
+  if (options?.demo || isDemoId(options?.evidenceId) || isDemoId(options?.messageId)) {
+    pairs.push("demo=1");
+  }
+  if (options?.evidenceId) pairs.push(`evidenceId=${encodeURIComponent(options.evidenceId)}`);
+  if (options?.messageId) pairs.push(`messageId=${encodeURIComponent(options.messageId)}`);
+  return `/cases/${encodeURIComponent(caseId)}/investigation/conversations${
+    pairs.length > 0 ? `?${pairs.join("&")}` : ""
+  }`;
+}
+
+export function buildTimelineHref(
+  caseId: string,
+  options?: { evidenceId?: string | null; messageId?: string | null; demo?: boolean }
+): string {
+  const pairs: string[] = [];
+  if (options?.demo || isDemoId(options?.evidenceId) || isDemoId(options?.messageId)) {
+    pairs.push("demo=1");
+  }
+  if (options?.evidenceId) pairs.push(`evidenceId=${encodeURIComponent(options.evidenceId)}`);
+  if (options?.messageId) pairs.push(`messageId=${encodeURIComponent(options.messageId)}`);
+  return `/cases/${encodeURIComponent(caseId)}/investigation/timeline${
+    pairs.length > 0 ? `?${pairs.join("&")}` : ""
+  }`;
 }
 
 export function safeCsvCell(value: string | number | null | undefined): string {

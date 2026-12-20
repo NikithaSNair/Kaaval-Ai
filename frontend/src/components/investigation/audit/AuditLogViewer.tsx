@@ -558,7 +558,7 @@ export function AuditLogViewer() {
               {selectedEntry.evidenceId && (
                 <div className="border-t border-slate-100 pt-3">
                   <Link
-                    href={buildEvidenceHref(caseId, selectedEntry.evidenceId)}
+                    href={buildEvidenceHref(caseId, selectedEntry.evidenceId, { demo: true })}
                     className="inline-flex items-center rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
                   >
                     Open Related Evidence &rarr;

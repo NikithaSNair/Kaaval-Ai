@@ -7,12 +7,14 @@ import { formatTimestamp } from "@/components/Badges";
 import { InvestigationCaseHeader } from "@/components/investigation/InvestigationCaseHeader";
 import {
   buildEvidenceHref,
+  buildTimelineHref,
   classifyMessageScript,
   extractDeclaredLanguage,
   extractNormalizedText,
   formatIsoDateForInput,
   getDateRangeError,
   isAbortError,
+  isDemoId,
   SCRIPT_META,
   type ScriptCategory,
   shortenHash,
@@ -78,18 +80,27 @@ export function ConversationViewer() {
   const caseId = params.id;
   const initialEvidenceId = searchParams.get("evidenceId") ?? "";
   const initialMessageId = searchParams.get("messageId") ?? "";
+  const initialDemoRequested =
+    searchParams.get("demo") === "1" ||
+    isDemoId(initialEvidenceId) ||
+    isDemoId(initialMessageId);
 
   const [caseData, setCaseData] = useState<CaseItem | null>(null);
-  const [evidenceItems, setEvidenceItems] = useState<EvidenceItem[]>([]);
-  const [messages, setMessages] = useState<MessageRead[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [evidenceItems, setEvidenceItems] = useState<EvidenceItem[]>(() =>
+    initialDemoRequested ? buildDemoEvidenceItems(caseId) : []
+  );
+  const [messages, setMessages] = useState<MessageRead[]>(() =>
+    initialDemoRequested ? buildDemoMessages(caseId) : []
+  );
+  const [loading, setLoading] = useState(!initialDemoRequested);
   const [error, setError] = useState<string | null>(null);
-  const [demoMode, setDemoMode] = useState(false);
+  const [demoMode, setDemoMode] = useState(initialDemoRequested);
 
   const requestSeqRef = useRef(0);
   const detailRequestSeqRef = useRef(0);
   const abortControllerRef = useRef<AbortController | null>(null);
-  const demoModeRef = useRef(false);
+  const demoModeRef = useRef(initialDemoRequested);
+  const appliedInitialMessageRef = useRef(false);
 
   // Filters
   const [searchQuery, setSearchQuery] = useState("");
@@ -123,6 +134,21 @@ export function ConversationViewer() {
 
   const loadLiveData = useCallback(async () => {
     if (demoModeRef.current) return;
+
+    if (isDemoId(evidenceFilter)) {
+      demoModeRef.current = true;
+      requestSeqRef.current += 1;
+      detailRequestSeqRef.current += 1;
+      abortControllerRef.current?.abort();
+      setError(null);
+      setDetailLoading(false);
+      setMessageDetail(null);
+      setDemoMode(true);
+      setEvidenceItems(buildDemoEvidenceItems(caseId));
+      setMessages(buildDemoMessages(caseId));
+      setLoading(false);
+      return;
+    }
 
     if (dateRangeError) {
       requestSeqRef.current += 1;
@@ -211,9 +237,14 @@ export function ConversationViewer() {
 
   function exitDemoMode() {
     demoModeRef.current = false;
+    appliedInitialMessageRef.current = true;
     requestSeqRef.current += 1;
     detailRequestSeqRef.current += 1;
     abortControllerRef.current?.abort();
+    if (isDemoId(evidenceFilter)) {
+      setEvidenceFilter("");
+    }
+    setSelectedGroupKey(null);
     setSelectedMessageId("");
     setMessageDetail(null);
     setDetailLoading(false);
@@ -247,10 +278,21 @@ export function ConversationViewer() {
       if (dateFrom && msgDate && msgDate < dateFrom) return false;
       if (dateTo && msgDate && msgDate > dateTo) return false;
       if (q) {
-        const normalized = extractNormalizedText(msg.raw_metadata)?.text ?? "";
+        const meta = msg.raw_metadata;
+        const normalized = extractNormalizedText(meta)?.text ?? "";
+        const extraMeta = [
+          meta?.english_gloss,
+          meta?.normalized_text,
+          meta?.normalized_manglish,
+          meta?.transliteration,
+          meta?.thread_label,
+        ]
+          .filter((v): v is string => typeof v === "string")
+          .join(" ");
         const haystack = [
           msg.content,
           normalized,
+          extraMeta,
           msg.sender ?? "",
           msg.receiver ?? "",
           msg.source,
@@ -321,20 +363,33 @@ export function ConversationViewer() {
   useEffect(() => {
     if (groups.length === 0) {
       setSelectedGroupKey(null);
+      setSelectedMessageId("");
+      setMessageDetail(null);
       return;
     }
-    if (initialMessageId) {
+    if (!appliedInitialMessageRef.current && initialMessageId) {
       const matchGroup = groups.find((g) => g.messages.some((m) => m.id === initialMessageId));
       if (matchGroup) {
+        appliedInitialMessageRef.current = true;
         setSelectedGroupKey(matchGroup.key);
         setSelectedMessageId(initialMessageId);
+        setMessageDetail((cur) => (cur && cur.id === initialMessageId ? cur : null));
         return;
       }
+      if (!loading) {
+        appliedInitialMessageRef.current = true;
+      }
     }
-    if (!selectedGroupKey || !groups.some((g) => g.key === selectedGroupKey)) {
-      setSelectedGroupKey(groups[0].key);
+    const targetGroup = groups.find((g) => g.key === selectedGroupKey) ?? groups[0];
+    if (selectedGroupKey !== targetGroup.key) {
+      setSelectedGroupKey(targetGroup.key);
     }
-  }, [groups, selectedGroupKey, initialMessageId]);
+    if (!selectedMessageId || !targetGroup.messages.some((m) => m.id === selectedMessageId)) {
+      const fallbackId = targetGroup.messages[0]?.id ?? "";
+      setSelectedMessageId(fallbackId);
+      setMessageDetail((cur) => (cur && cur.id === fallbackId ? cur : null));
+    }
+  }, [groups, selectedGroupKey, selectedMessageId, initialMessageId, loading]);
 
   const activeGroup = useMemo(
     () => groups.find((g) => g.key === selectedGroupKey) ?? groups[0] ?? null,
@@ -342,11 +397,14 @@ export function ConversationViewer() {
   );
 
   const selectedMessage = useMemo(() => {
-    if (messageDetail && messageDetail.id === selectedMessageId) {
+    if (!activeGroup) return null;
+    const inGroup = activeGroup.messages.find((m) => m.id === selectedMessageId);
+    if (!inGroup) return null;
+    if (messageDetail && messageDetail.id === inGroup.id) {
       return messageDetail;
     }
-    return filteredMessages.find((m) => m.id === selectedMessageId) ?? null;
-  }, [messageDetail, selectedMessageId, filteredMessages]);
+    return inGroup;
+  }, [activeGroup, messageDetail, selectedMessageId]);
 
   useEffect(() => {
     if (!selectedMessageId || demoMode) {
@@ -389,6 +447,9 @@ export function ConversationViewer() {
   }, [messages]);
 
   function resetFilters() {
+    appliedInitialMessageRef.current = true;
+    setSelectedMessageId("");
+    setMessageDetail(null);
     setSearchQuery("");
     setSenderFilter("all");
     setSourceFilter("all");
@@ -688,10 +749,11 @@ export function ConversationViewer() {
                       type="button"
                       aria-pressed={isSelected}
                       onClick={() => {
+                        appliedInitialMessageRef.current = true;
                         setSelectedGroupKey(group.key);
-                        if (group.messages[0]) {
-                          setSelectedMessageId(group.messages[0].id);
-                        }
+                        const firstId = group.messages[0]?.id ?? "";
+                        setSelectedMessageId(firstId);
+                        setMessageDetail((cur) => (cur && cur.id === firstId ? cur : null));
                       }}
                       className={`w-full px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-slate-900 ${
                         isSelected
@@ -744,7 +806,9 @@ export function ConversationViewer() {
               </div>
               {activeGroup?.evidenceId && (
                 <Link
-                  href={buildEvidenceHref(caseId, activeGroup.evidenceId)}
+                  href={buildEvidenceHref(caseId, activeGroup.evidenceId, {
+                    demo: demoMode || isDemoId(activeGroup.evidenceId),
+                  })}
                   className="shrink-0 rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-sky-700 hover:bg-sky-50"
                 >
                   Source Evidence &rarr;
@@ -767,7 +831,11 @@ export function ConversationViewer() {
                   <article key={msg.id}>
                     <button
                       type="button"
-                      onClick={() => setSelectedMessageId(msg.id)}
+                      onClick={() => {
+                        appliedInitialMessageRef.current = true;
+                        setSelectedMessageId(msg.id);
+                        setMessageDetail((cur) => (cur && cur.id === msg.id ? cur : null));
+                      }}
                       aria-pressed={isSelected}
                       className={`block w-full cursor-pointer p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-slate-900 ${
                         isSelected ? "bg-sky-50/70" : "hover:bg-slate-50"
@@ -1008,13 +1076,22 @@ export function ConversationViewer() {
                         </div>
                         <div className="flex flex-wrap gap-2 pt-1">
                           <Link
-                            href={buildEvidenceHref(caseId, evidence.evidence_id)}
+                            href={buildEvidenceHref(caseId, evidence.evidence_id, {
+                              demo: demoMode || isDemoId(evidence.evidence_id),
+                            })}
                             className="inline-flex items-center rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
                           >
                             Open Source Evidence &rarr;
                           </Link>
                           <Link
-                            href={`/cases/${encodeURIComponent(caseId)}/investigation/timeline?evidenceId=${encodeURIComponent(evidence.evidence_id)}`}
+                            href={buildTimelineHref(caseId, {
+                              evidenceId: evidence.evidence_id,
+                              messageId: selectedMessage.id,
+                              demo:
+                                demoMode ||
+                                isDemoId(evidence.evidence_id) ||
+                                isDemoId(selectedMessage.id),
+                            })}
                             className="inline-flex items-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
                           >
                             View in Timeline

@@ -3,12 +3,14 @@ import test from "node:test";
 import {
   buildConversationHref,
   buildEvidenceHref,
+  buildTimelineHref,
   classifyMessageScript,
   extractDeclaredLanguage,
   extractNormalizedText,
   formatIsoDateForInput,
   getDateRangeError,
   isAbortError,
+  isDemoId,
   normalizeTimelineCategory,
   safeCsvCell,
   shortenHash,
@@ -114,4 +116,35 @@ test("isAbortError recognizes AbortError objects safely", () => {
   assert.equal(isAbortError(new Error("Network failure")), false);
   assert.equal(isAbortError(null), false);
 });
+
+test("isDemoId and demo-aware href builders preserve demo mode, evidenceId, and messageId", () => {
+  assert.equal(isDemoId("demo-ev-wa-001"), true);
+  assert.equal(isDemoId("DEMO-MSG-003"), true);
+  assert.equal(isDemoId("123e4567-e89b-12d3-a456-426614174000"), false);
+  assert.equal(isDemoId(null), false);
+
+  assert.equal(
+    buildEvidenceHref("case-01", "demo-ev-wa-001"),
+    "/cases/case-01?evidence=demo-ev-wa-001&demo=1"
+  );
+  assert.equal(
+    buildEvidenceHref("case-01", "real-uuid-123"),
+    "/cases/case-01?evidence=real-uuid-123"
+  );
+  assert.equal(
+    buildConversationHref("case-01", {
+      evidenceId: "demo-ev-wa-001",
+      messageId: "demo-msg-003",
+    }),
+    "/cases/case-01/investigation/conversations?demo=1&evidenceId=demo-ev-wa-001&messageId=demo-msg-003"
+  );
+  assert.equal(
+    buildTimelineHref("case-01", {
+      evidenceId: "demo-ev-wa-001",
+      messageId: "demo-msg-003",
+    }),
+    "/cases/case-01/investigation/timeline?demo=1&evidenceId=demo-ev-wa-001&messageId=demo-msg-003"
+  );
+});
+
 
