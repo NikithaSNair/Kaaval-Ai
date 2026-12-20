@@ -60,6 +60,9 @@ function CaseDetailContent() {
   const [verifyResult, setVerifyResult] = useState<CustodyVerifyResult | null>(null);
   const [verifying, setVerifying] = useState(false);
   const [copiedHashId, setCopiedHashId] = useState<string | null>(null);
+  const [dismissedMissingRef, setDismissedMissingRef] = useState(false);
+  const autoSelectedEvidenceRef = useRef<string | null>(null);
+  const evidenceCardRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   const loadAll = useCallback(async () => {
     setError(null);
@@ -85,6 +88,7 @@ function CaseDetailContent() {
 
   useEffect(() => {
     setDismissedDemoRef(false);
+    setDismissedMissingRef(false);
   }, [evidenceParam, demoParam]);
 
   const demoEvidenceRef = useMemo<{
@@ -102,6 +106,19 @@ function CaseDetailContent() {
       item: demoItems.find((ev) => ev.id === evidenceParam) ?? null,
     };
   }, [caseId, demoParam, dismissedDemoRef, evidenceList, evidenceParam]);
+
+  const referencedLiveEvidence = useMemo<EvidenceItem | null>(() => {
+    if (!evidenceParam || isDemoId(evidenceParam)) return null;
+    return evidenceList.find((ev) => ev.id === evidenceParam) ?? null;
+  }, [evidenceList, evidenceParam]);
+
+  const missingLiveEvidenceRef =
+    !loading &&
+    !dismissedMissingRef &&
+    Boolean(evidenceParam) &&
+    !isDemoId(evidenceParam) &&
+    !demoParam &&
+    !referencedLiveEvidence;
 
   async function handleAnalyze() {
     if (analyzingRef.current || evidenceList.length === 0) return;
@@ -158,7 +175,7 @@ function CaseDetailContent() {
     }
   }
 
-  async function loadCustody(item: EvidenceItem) {
+  const loadCustody = useCallback(async (item: EvidenceItem) => {
     setSelectedEvidence(item);
     setVerifyResult(null);
     setCustodyLoading(true);
@@ -172,7 +189,18 @@ function CaseDetailContent() {
     } finally {
       setCustodyLoading(false);
     }
-  }
+  }, []);
+
+  useEffect(() => {
+    if (!referencedLiveEvidence) return;
+    if (autoSelectedEvidenceRef.current === referencedLiveEvidence.id) return;
+    autoSelectedEvidenceRef.current = referencedLiveEvidence.id;
+    void loadCustody(referencedLiveEvidence);
+    const el = evidenceCardRefs.current[referencedLiveEvidence.id];
+    if (el && typeof el.scrollIntoView === "function") {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [referencedLiveEvidence, loadCustody]);
 
   async function handleVerifyCustody() {
     if (!selectedEvidence) return;
@@ -574,12 +602,31 @@ function CaseDetailContent() {
       )}
 
       {/* Evidence List & Custody Timeline */}
-      <div className="grid gap-6 lg:grid-cols-3">
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-2">
-          <div className="flex items-center justify-between">
+      <div className="grid min-w-0 gap-6 lg:grid-cols-3">
+        <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-2">
+          <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-semibold text-slate-900">Evidence Files</h2>
             <span className="text-xs text-slate-500">{evidenceList.length} files</span>
           </div>
+
+          {missingLiveEvidenceRef && (
+            <div
+              role="status"
+              className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950"
+            >
+              <p className="min-w-0 break-all">
+                Referenced evidence ID <code className="font-mono font-semibold">{evidenceParam}</code>{" "}
+                was not found in this case.
+              </p>
+              <button
+                type="button"
+                onClick={() => setDismissedMissingRef(true)}
+                className="shrink-0 rounded border border-amber-400 bg-white px-2 py-0.5 text-[11px] font-medium text-amber-950 hover:bg-amber-100"
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
 
           {evidenceList.length === 0 ? (
             <p className="mt-3 text-sm text-slate-500">No evidence uploaded yet.</p>
@@ -587,20 +634,34 @@ function CaseDetailContent() {
             <div className="mt-3 space-y-3">
               {evidenceList.map((item) => {
                 const isSelected = selectedEvidence?.id === item.id;
+                const isReferenced = referencedLiveEvidence?.id === item.id;
                 return (
                   <div
                     key={item.id}
+                    ref={(node) => {
+                      evidenceCardRefs.current[item.id] = node;
+                    }}
+                    data-referenced={isReferenced ? "true" : "false"}
                     className={`rounded-lg border p-3.5 transition ${
-                      isSelected
+                      isReferenced
+                        ? "border-sky-600 bg-sky-50/50 ring-2 ring-sky-200"
+                        : isSelected
                         ? "border-slate-900 bg-slate-50"
                         : "border-slate-200 bg-white"
                     }`}
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div>
-                        <p className="text-sm font-semibold text-slate-900">
-                          {item.original_filename}
-                        </p>
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="break-all text-sm font-semibold text-slate-900">
+                            {item.original_filename}
+                          </p>
+                          {isReferenced && (
+                            <span className="inline-flex items-center rounded border border-sky-300 bg-sky-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-sky-900">
+                              Referenced
+                            </span>
+                          )}
+                        </div>
                         <p className="mt-0.5 text-xs text-slate-500">
                           Type: <span className="font-mono">{item.file_type}</span> &middot;{" "}
                           {formatBytes(item.file_size)} &middot; Status:{" "}
@@ -613,8 +674,8 @@ function CaseDetailContent() {
                       </div>
                       <button
                         type="button"
-                        onClick={() => loadCustody(item)}
-                        className="rounded-md border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-800 hover:bg-slate-100"
+                        onClick={() => void loadCustody(item)}
+                        className="shrink-0 rounded-md border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-800 hover:bg-slate-100"
                       >
                         Custody
                       </button>
@@ -642,7 +703,7 @@ function CaseDetailContent() {
           )}
         </section>
 
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+        <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-semibold text-slate-900">Custody Timeline</h2>
             {selectedEvidence && (
