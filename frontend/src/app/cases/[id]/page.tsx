@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { DragEvent, useCallback, useEffect, useRef, useState } from "react";
+import { useParams, useSearchParams } from "next/navigation";
+import { DragEvent, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppShell, useCurrentRole } from "@/components/AppShell";
 import {
   DataClassBadge,
@@ -10,6 +10,12 @@ import {
   formatTimestamp,
   JobStatusBadge,
 } from "@/components/Badges";
+import { buildDemoEvidenceItems } from "@/components/investigation/conversations/demoConversations";
+import {
+  buildConversationHref,
+  buildTimelineHref,
+  isDemoId,
+} from "@/components/investigation/languageUtils";
 import { api, ApiError, uploadEvidenceWithProgress } from "@/lib/api";
 import type {
   CaseItem,
@@ -21,7 +27,10 @@ import type {
 
 function CaseDetailContent() {
   const params = useParams<{ id: string }>();
+  const searchParams = useSearchParams();
   const caseId = params.id;
+  const evidenceParam = searchParams.get("evidence") ?? "";
+  const demoParam = searchParams.get("demo") === "1";
   const role = useCurrentRole();
   const canWrite = role === "admin" || role === "investigator";
 
@@ -30,8 +39,10 @@ function CaseDetailContent() {
   const [evidenceList, setEvidenceList] = useState<EvidenceItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [dismissedDemoRef, setDismissedDemoRef] = useState(false);
 
   const [analyzing, setAnalyzing] = useState(false);
+  const analyzingRef = useRef(false);
 
   // Drag-and-drop upload state
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -49,6 +60,9 @@ function CaseDetailContent() {
   const [verifyResult, setVerifyResult] = useState<CustodyVerifyResult | null>(null);
   const [verifying, setVerifying] = useState(false);
   const [copiedHashId, setCopiedHashId] = useState<string | null>(null);
+  const [dismissedMissingRef, setDismissedMissingRef] = useState(false);
+  const autoSelectedEvidenceRef = useRef<string | null>(null);
+  const evidenceCardRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   const loadAll = useCallback(async () => {
     setError(null);
@@ -72,7 +86,43 @@ function CaseDetailContent() {
     loadAll();
   }, [loadAll]);
 
+  useEffect(() => {
+    setDismissedDemoRef(false);
+    setDismissedMissingRef(false);
+  }, [evidenceParam, demoParam]);
+
+  const demoEvidenceRef = useMemo<{
+    requestedId: string;
+    item: EvidenceItem | null;
+  } | null>(() => {
+    if (dismissedDemoRef) return null;
+    const isSyntheticRef =
+      isDemoId(evidenceParam) ||
+      (demoParam && Boolean(evidenceParam) && !evidenceList.some((ev) => ev.id === evidenceParam));
+    if (!isSyntheticRef) return null;
+    const demoItems = buildDemoEvidenceItems(caseId);
+    return {
+      requestedId: evidenceParam,
+      item: demoItems.find((ev) => ev.id === evidenceParam) ?? null,
+    };
+  }, [caseId, demoParam, dismissedDemoRef, evidenceList, evidenceParam]);
+
+  const referencedLiveEvidence = useMemo<EvidenceItem | null>(() => {
+    if (!evidenceParam || isDemoId(evidenceParam)) return null;
+    return evidenceList.find((ev) => ev.id === evidenceParam) ?? null;
+  }, [evidenceList, evidenceParam]);
+
+  const missingLiveEvidenceRef =
+    !loading &&
+    !dismissedMissingRef &&
+    Boolean(evidenceParam) &&
+    !isDemoId(evidenceParam) &&
+    !demoParam &&
+    !referencedLiveEvidence;
+
   async function handleAnalyze() {
+    if (analyzingRef.current || evidenceList.length === 0) return;
+    analyzingRef.current = true;
     setAnalyzing(true);
     try {
       await api<JobItem>(`/api/v1/cases/${caseId}/analyze`, { method: "POST" });
@@ -81,6 +131,7 @@ function CaseDetailContent() {
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Failed to enqueue analysis");
     } finally {
+      analyzingRef.current = false;
       setAnalyzing(false);
     }
   }
@@ -124,7 +175,7 @@ function CaseDetailContent() {
     }
   }
 
-  async function loadCustody(item: EvidenceItem) {
+  const loadCustody = useCallback(async (item: EvidenceItem) => {
     setSelectedEvidence(item);
     setVerifyResult(null);
     setCustodyLoading(true);
@@ -138,7 +189,18 @@ function CaseDetailContent() {
     } finally {
       setCustodyLoading(false);
     }
-  }
+  }, []);
+
+  useEffect(() => {
+    if (!referencedLiveEvidence) return;
+    if (autoSelectedEvidenceRef.current === referencedLiveEvidence.id) return;
+    autoSelectedEvidenceRef.current = referencedLiveEvidence.id;
+    void loadCustody(referencedLiveEvidence);
+    const el = evidenceCardRefs.current[referencedLiveEvidence.id];
+    if (el && typeof el.scrollIntoView === "function") {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [referencedLiveEvidence, loadCustody]);
 
   async function handleVerifyCustody() {
     if (!selectedEvidence) return;
@@ -222,14 +284,26 @@ function CaseDetailContent() {
             Refresh
           </button>
           {canWrite && (
-            <button
-              type="button"
-              onClick={handleAnalyze}
-              disabled={analyzing}
-              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
-            >
-              {analyzing ? "Queueing..." : "Run Analysis"}
-            </button>
+            <div className="flex flex-col items-end gap-1">
+              <button
+                type="button"
+                onClick={handleAnalyze}
+                disabled={analyzing || evidenceList.length === 0}
+                title={
+                  evidenceList.length === 0
+                    ? "Upload evidence before running analysis."
+                    : undefined
+                }
+                className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {analyzing ? "Queueing..." : "Run Analysis"}
+              </button>
+              {evidenceList.length === 0 && (
+                <span className="text-[11px] text-slate-500">
+                  Upload evidence before running analysis.
+                </span>
+              )}
+            </div>
           )}
         </div>
       </div>
@@ -241,6 +315,139 @@ function CaseDetailContent() {
         >
           {error}
         </div>
+      )}
+
+      {/* Investigation Modules */}
+      <section
+        aria-label="Investigation modules"
+        className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-semibold text-slate-900">Investigation Modules</h2>
+          <span className="text-xs text-slate-500">Case-scoped views</span>
+        </div>
+        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+          <Link
+            href={`/cases/${encodeURIComponent(caseId)}/investigation/conversations`}
+            className="rounded-lg border border-slate-200 bg-slate-50 p-3.5 transition hover:border-slate-400 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+          >
+            <p className="text-sm font-semibold text-slate-900">Conversations &rarr;</p>
+            <p className="mt-0.5 text-xs text-slate-600">
+              Verbatim messages, scripts, normalized text, and source provenance.
+            </p>
+          </Link>
+          <Link
+            href={`/cases/${encodeURIComponent(caseId)}/investigation/timeline`}
+            className="rounded-lg border border-slate-200 bg-slate-50 p-3.5 transition hover:border-slate-400 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+          >
+            <p className="text-sm font-semibold text-slate-900">Investigation Timeline &rarr;</p>
+            <p className="mt-0.5 text-xs text-slate-600">
+              Chronological events, indicators, evidence links, and filters.
+            </p>
+          </Link>
+          <Link
+            href={`/cases/${encodeURIComponent(caseId)}/investigation/audit`}
+            className="rounded-lg border border-slate-200 bg-slate-50 p-3.5 transition hover:border-slate-400 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+          >
+            <p className="text-sm font-semibold text-slate-900">Case Audit Log &rarr;</p>
+            <p className="mt-0.5 text-xs text-slate-600">
+              Access, custody, analysis, and review activity (demo fixtures).
+            </p>
+          </Link>
+        </div>
+      </section>
+
+      {demoEvidenceRef && (
+        <section
+          role="status"
+          aria-label="Demonstration evidence reference"
+          className="rounded-xl border border-amber-300 bg-amber-50 p-5 text-amber-950 shadow-xs"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0 space-y-1">
+              <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">
+                Demonstration Evidence Reference Preview
+              </p>
+              <h2 className="break-all text-base font-semibold text-amber-950">
+                {demoEvidenceRef.item?.original_filename ?? demoEvidenceRef.requestedId}
+              </h2>
+              <p className="text-xs text-amber-900">
+                Synthetic demonstration fixture referenced from an investigation view. It is{" "}
+                <strong>not</strong> stored in backend Evidence Files or included in the live
+                custody chain.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setDismissedDemoRef(true)}
+              className="shrink-0 rounded-lg border border-amber-400 bg-white px-3 py-1.5 text-xs font-semibold text-amber-950 hover:bg-amber-100"
+            >
+              Dismiss
+            </button>
+          </div>
+
+          {demoEvidenceRef.item ? (
+            <dl className="mt-3 grid gap-3 rounded-lg border border-amber-200 bg-white/80 p-3 text-xs sm:grid-cols-2 lg:grid-cols-4">
+              <div>
+                <dt className="text-amber-800">Reference ID</dt>
+                <dd className="mt-0.5 break-all font-mono font-medium text-slate-900">
+                  {demoEvidenceRef.item.id}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-amber-800">Source Label</dt>
+                <dd className="mt-0.5 font-medium text-slate-900">
+                  {demoEvidenceRef.item.source_label ?? "Demo fixture"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-amber-800">File Type &amp; Size</dt>
+                <dd className="mt-0.5 font-mono text-slate-900">
+                  {demoEvidenceRef.item.file_type} &middot;{" "}
+                  {formatBytes(demoEvidenceRef.item.file_size)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-amber-800">Processing Status</dt>
+                <dd className="mt-0.5 font-medium capitalize text-slate-900">
+                  {demoEvidenceRef.item.processing_status}
+                </dd>
+              </div>
+              <div className="sm:col-span-2 lg:col-span-4">
+                <dt className="text-amber-800">Placeholder SHA-256 (Synthetic)</dt>
+                <dd className="mt-0.5 break-all font-mono text-[11px] text-slate-800">
+                  {demoEvidenceRef.item.sha256_hash}
+                </dd>
+              </div>
+            </dl>
+          ) : (
+            <p className="mt-3 rounded-lg border border-amber-200 bg-white/80 px-3 py-2 text-xs text-amber-900">
+              No matching demonstration fixture was found for{" "}
+              <span className="font-mono font-semibold">{demoEvidenceRef.requestedId}</span>.
+            </p>
+          )}
+
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Link
+              href={buildConversationHref(caseId, {
+                evidenceId: demoEvidenceRef.requestedId,
+                demo: true,
+              })}
+              className="inline-flex items-center rounded-lg bg-amber-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-800"
+            >
+              Open in Conversations &rarr;
+            </Link>
+            <Link
+              href={buildTimelineHref(caseId, {
+                evidenceId: demoEvidenceRef.requestedId,
+                demo: true,
+              })}
+              className="inline-flex items-center rounded-lg border border-amber-400 bg-white px-3 py-1.5 text-xs font-medium text-amber-950 hover:bg-amber-100"
+            >
+              Open in Timeline &rarr;
+            </Link>
+          </div>
+        </section>
       )}
 
       {/* Investigation Analysis Modules */}
@@ -436,12 +643,31 @@ function CaseDetailContent() {
       )}
 
       {/* Evidence List & Custody Timeline */}
-      <div className="grid gap-6 lg:grid-cols-3">
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-2">
-          <div className="flex items-center justify-between">
+      <div className="grid min-w-0 gap-6 lg:grid-cols-3">
+        <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-2">
+          <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-semibold text-slate-900">Evidence Files</h2>
             <span className="text-xs text-slate-500">{evidenceList.length} files</span>
           </div>
+
+          {missingLiveEvidenceRef && (
+            <div
+              role="status"
+              className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950"
+            >
+              <p className="min-w-0 break-all">
+                Referenced evidence ID <code className="font-mono font-semibold">{evidenceParam}</code>{" "}
+                was not found in this case.
+              </p>
+              <button
+                type="button"
+                onClick={() => setDismissedMissingRef(true)}
+                className="shrink-0 rounded border border-amber-400 bg-white px-2 py-0.5 text-[11px] font-medium text-amber-950 hover:bg-amber-100"
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
 
           {evidenceList.length === 0 ? (
             <p className="mt-3 text-sm text-slate-500">No evidence uploaded yet.</p>
@@ -449,20 +675,34 @@ function CaseDetailContent() {
             <div className="mt-3 space-y-3">
               {evidenceList.map((item) => {
                 const isSelected = selectedEvidence?.id === item.id;
+                const isReferenced = referencedLiveEvidence?.id === item.id;
                 return (
                   <div
                     key={item.id}
+                    ref={(node) => {
+                      evidenceCardRefs.current[item.id] = node;
+                    }}
+                    data-referenced={isReferenced ? "true" : "false"}
                     className={`rounded-lg border p-3.5 transition ${
-                      isSelected
+                      isReferenced
+                        ? "border-sky-600 bg-sky-50/50 ring-2 ring-sky-200"
+                        : isSelected
                         ? "border-slate-900 bg-slate-50"
                         : "border-slate-200 bg-white"
                     }`}
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div>
-                        <p className="text-sm font-semibold text-slate-900">
-                          {item.original_filename}
-                        </p>
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="break-all text-sm font-semibold text-slate-900">
+                            {item.original_filename}
+                          </p>
+                          {isReferenced && (
+                            <span className="inline-flex items-center rounded border border-sky-300 bg-sky-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-sky-900">
+                              Referenced
+                            </span>
+                          )}
+                        </div>
                         <p className="mt-0.5 text-xs text-slate-500">
                           Type: <span className="font-mono">{item.file_type}</span> &middot;{" "}
                           {formatBytes(item.file_size)} &middot; Status:{" "}
@@ -475,8 +715,8 @@ function CaseDetailContent() {
                       </div>
                       <button
                         type="button"
-                        onClick={() => loadCustody(item)}
-                        className="rounded-md border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-800 hover:bg-slate-100"
+                        onClick={() => void loadCustody(item)}
+                        className="shrink-0 rounded-md border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-800 hover:bg-slate-100"
                       >
                         Custody
                       </button>
@@ -504,7 +744,7 @@ function CaseDetailContent() {
           )}
         </section>
 
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+        <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-semibold text-slate-900">Custody Timeline</h2>
             {selectedEvidence && (
@@ -587,7 +827,9 @@ function CaseDetailContent() {
 export default function CaseDetailPage() {
   return (
     <AppShell>
-      <CaseDetailContent />
+      <Suspense fallback={<p className="text-sm text-slate-600">Loading case workspace...</p>}>
+        <CaseDetailContent />
+      </Suspense>
     </AppShell>
   );
 }
