@@ -1,0 +1,3893 @@
+{
+  "metadata": {
+    "title": "Kaaval AI Manglish v1 — consolidated spelling-variation entries (batches 1–3)",
+    "dataset_file": "kaaval_ai_manglish_v1.jsonl",
+    "all_entries_synthetic": true,
+    "all_entries_review_status": "PENDING",
+    "disclaimers": [
+      "Nothing in this file is native-speaker verified.",
+      "Every observed_variant is an authored variant in synthetic data, not observed real usage; no frequency claim is made.",
+      "Entries are kept per batch; they are not deduplicated across batches, so the same canonical/observed pair can appear once per batch it occurs in."
+    ],
+    "integration_notes": [
+      "Each entry is copied unchanged from its source file; the only added field is `source_batch` (1, 2 or 3), appended as the last key.",
+      "Batch 1 entries come from manglish_spelling_variations_reviewed.json (the structured, reviewed version of the pilot's spelling_variations_in_sample.json). The two raw pilot files use an incompatible schema and are kept separate (see schema_differences).",
+      "Only the `spelling_variations` section is merged across all three batches. Sections that exist in one schema family only keep their original names and are not forced together: `abbreviations` (batch 1, has english_meaning and script_rendering_in_pilot) versus `abbreviations_preserved` (batches 2–3, has expansion and notes). `case_normalizations` exists in batches 2–3 only; `script_romanizations`, `informal_slang` and `reclassified_original_entries` exist in batch 1 only.",
+      "Batch 1's uncertain_expressions section is not repeated here; it is consolidated in kaaval_ai_manglish_v1_uncertain_expressions.json."
+    ],
+    "schema_differences": {
+      "spelling_variations": "Same core fields in all batches (canonical_form, observed_variant, language, english_meaning, source_conversation_id, source_message_id, all_source_message_ids, variation_type, notes, observed_in, synthetic, review_status). Batch 1 entries additionally carry `depends_on_convention`; batches 2–3 do not.",
+      "abbreviations vs abbreviations_preserved": "Different field sets (see integration_notes); not merged.",
+      "case_normalizations": "Uses `note` and `source_message_ids` instead of `all_source_message_ids`, and has no english_meaning or source_conversation_id; batches 2–3 only.",
+      "raw pilot files": "spelling_variations_in_sample.json ({normalized_token, variants_seen_in_sample}) and uncertain_expressions.json ({conversation_id, message_id, issue, status}) are not compatible and were not merged; their content is represented in the reviewed batch-1 file.",
+      "variation_type vocabulary": "The `variation_type` values are not harmonised across batches. Batch 1 uses COMBINED_LONG_VOWEL_AND_FINAL_VOWEL, CONSONANT_SUBSTITUTION, DIPHTHONG_SPELLING, ELONGATION, FINAL_VOWEL_OMISSION, LONG_VOWEL_MARKING, MISSING_GEMINATION. Batches 2–3 use ELONGATION, FINAL_VOWEL_OMISSION, MISSING_GEMINATION, OTHER_PHONETIC_VARIANT, VOWEL_LENGTH_VARIANT. Entries keep their original values; counts by type must therefore be read per batch."
+    },
+    "source_files": {
+      "batch_1": {
+        "file": "manglish_spelling_variations_reviewed.json",
+        "sha256": "be446158109f6b0b12c4036833c2bbb11b1cf1a6d66176f57799852515fe50a9"
+      },
+      "batch_2": {
+        "file": "batch_2_spelling_variations.json",
+        "sha256": "394fad17e6902dcd39ee80bcfc2a28bb136017fc0915f660fb280a151d8e5f92"
+      },
+      "batch_3": {
+        "file": "manglish_batch3_spelling_variations.json",
+        "sha256": "df11c22e2f6d8a94d340ff7a083908e897762bb04c5271c5d75dadfb4a81a350"
+      },
+      "not_merged_raw_pilot": [
+        {
+          "file": "spelling_variations_in_sample.json",
+          "sha256": "e74e8d7c85732fc93aa6911c350519a902aa383be6918678db5a50665330d134"
+        }
+      ]
+    },
+    "counts_recomputed": {
+      "spelling_variations": {
+        "total": 147,
+        "by_batch": {
+          "1": 19,
+          "2": 57,
+          "3": 71
+        }
+      },
+      "script_romanizations": {
+        "total": 4,
+        "by_batch": {
+          "1": 4
+        }
+      },
+      "abbreviations": {
+        "total": 7,
+        "by_batch": {
+          "1": 7
+        }
+      },
+      "informal_slang": {
+        "total": 10,
+        "by_batch": {
+          "1": 10
+        }
+      },
+      "reclassified_original_entries": {
+        "total": 7,
+        "by_batch": {
+          "1": 7
+        }
+      },
+      "case_normalizations": {
+        "total": 12,
+        "by_batch": {
+          "2": 7,
+          "3": 5
+        }
+      },
+      "abbreviations_preserved": {
+        "total": 22,
+        "by_batch": {
+          "2": 5,
+          "3": 17
+        }
+      }
+    },
+    "cross_batch_overlap_of_spelling_pairs": [
+      {
+        "canonical_form": "aanu",
+        "observed_variant": "aan",
+        "batches": [
+          2,
+          3
+        ]
+      },
+      {
+        "canonical_form": "ayakkaam",
+        "observed_variant": "ayakkam",
+        "batches": [
+          1,
+          2
+        ]
+      },
+      {
+        "canonical_form": "cheytho",
+        "observed_variant": "cheythoo",
+        "batches": [
+          2,
+          3
+        ]
+      },
+      {
+        "canonical_form": "cheyyaam",
+        "observed_variant": "cheyyam",
+        "batches": [
+          1,
+          2,
+          3
+        ]
+      },
+      {
+        "canonical_form": "cheyyaamo",
+        "observed_variant": "cheyyamo",
+        "batches": [
+          2,
+          3
+        ]
+      },
+      {
+        "canonical_form": "ellaam",
+        "observed_variant": "ellam",
+        "batches": [
+          2,
+          3
+        ]
+      },
+      {
+        "canonical_form": "ennaal",
+        "observed_variant": "ennal",
+        "batches": [
+          2,
+          3
+        ]
+      },
+      {
+        "canonical_form": "ittittundu",
+        "observed_variant": "ittittund",
+        "batches": [
+          2,
+          3
+        ]
+      },
+      {
+        "canonical_form": "kando",
+        "observed_variant": "kandoo",
+        "batches": [
+          2,
+          3
+        ]
+      },
+      {
+        "canonical_form": "kuttikalkku",
+        "observed_variant": "kuttikalku",
+        "batches": [
+          2,
+          3
+        ]
+      },
+      {
+        "canonical_form": "maathram",
+        "observed_variant": "mathram",
+        "batches": [
+          2,
+          3
+        ]
+      },
+      {
+        "canonical_form": "manikku",
+        "observed_variant": "manikk",
+        "batches": [
+          1,
+          2
+        ]
+      },
+      {
+        "canonical_form": "naale",
+        "observed_variant": "nale",
+        "batches": [
+          1,
+          2,
+          3
+        ]
+      },
+      {
+        "canonical_form": "nokkaam",
+        "observed_variant": "nokkam",
+        "batches": [
+          2,
+          3
+        ]
+      },
+      {
+        "canonical_form": "parayaamo",
+        "observed_variant": "parayamo",
+        "batches": [
+          2,
+          3
+        ]
+      },
+      {
+        "canonical_form": "parayu",
+        "observed_variant": "parayoo",
+        "batches": [
+          2,
+          3
+        ]
+      },
+      {
+        "canonical_form": "pokaam",
+        "observed_variant": "pokam",
+        "batches": [
+          2,
+          3
+        ]
+      },
+      {
+        "canonical_form": "raathri",
+        "observed_variant": "rathri",
+        "batches": [
+          2,
+          3
+        ]
+      },
+      {
+        "canonical_form": "undu",
+        "observed_variant": "und",
+        "batches": [
+          1,
+          2,
+          3
+        ]
+      },
+      {
+        "canonical_form": "varaam",
+        "observed_variant": "varam",
+        "batches": [
+          2,
+          3
+        ]
+      },
+      {
+        "canonical_form": "vechittundu",
+        "observed_variant": "vechittund",
+        "batches": [
+          1,
+          3
+        ]
+      },
+      {
+        "canonical_form": "vilikkaam",
+        "observed_variant": "vilikkam",
+        "batches": [
+          1,
+          2
+        ]
+      }
+    ],
+    "source_metadata_verbatim": {
+      "batch_1": {
+        "title": "Reviewed spelling variations and uncertain expressions for the KAAVAL AI Manglish pilot batch",
+        "derived_from": [
+          "manglish_sample_batch_10.jsonl",
+          "spelling_variations_in_sample.json",
+          "uncertain_expressions.json"
+        ],
+        "original_files_modified": false,
+        "all_entries_synthetic": true,
+        "all_entries_review_status": "PENDING",
+        "disclaimers": [
+          "Nothing in this file is native-speaker verified.",
+          "Every 'observed_variant' is a variant I authored in synthetic pilot data. None was observed in real chat data, and no entry makes any claim about how common a spelling is.",
+          "'possible_meanings' are model-authored hypotheses for reviewers to confirm, correct or discard. They are not a lexicon.",
+          "'canonical_form' follows proposed conventions in manglish_spelling_guidelines.md (§8). Entries with 'depends_on_convention' hold only if the owner approves that rule."
+        ],
+        "counts": {
+          "spelling_variations": 19,
+          "script_romanizations": 4,
+          "abbreviations": 7,
+          "informal_slang": 10,
+          "uncertain_expressions": 19,
+          "reclassified_original_entries": 7
+        },
+        "entry_structure": [
+          "canonical_form",
+          "observed_variant",
+          "language",
+          "english_meaning",
+          "source_conversation_id",
+          "synthetic",
+          "review_status"
+        ],
+        "entry_structure_additions": [
+          "source_message_id",
+          "all_source_message_ids",
+          "variation_type",
+          "depends_on_convention",
+          "observed_in",
+          "notes"
+        ]
+      },
+      "batch_2": {
+        "batch": 2,
+        "conversations": "SYN_ANJ_0011-SYN_ANJ_0035",
+        "all_entries_synthetic": true,
+        "all_entries_review_status": "PENDING",
+        "disclaimers": [
+          "Every observed_variant is an authored variant in synthetic data, not observed real usage; no frequency claims are made.",
+          "Plausibility of each variant is unverified and needs native-speaker review."
+        ],
+        "entry_structure": [
+          "canonical_form",
+          "observed_variant",
+          "language",
+          "english_meaning",
+          "source_conversation_id",
+          "synthetic",
+          "review_status"
+        ],
+        "counts": {
+          "spelling_variations": 57,
+          "case_normalizations": 7,
+          "abbreviations_preserved": 5,
+          "variation_types": {
+            "VOWEL_LENGTH_VARIANT": 44,
+            "FINAL_VOWEL_OMISSION": 6,
+            "OTHER_PHONETIC_VARIANT": 4,
+            "MISSING_GEMINATION": 3
+          }
+        }
+      },
+      "batch_3": {
+        "batch": 3,
+        "conversations": "SYN_ANJ_0036-SYN_ANJ_0100",
+        "all_entries_synthetic": true,
+        "all_entries_review_status": "PENDING",
+        "disclaimers": [
+          "Every observed_variant is an authored variant in synthetic data, not observed real usage; no frequency claims are made.",
+          "Plausibility of each variant is unverified and needs native-speaker review."
+        ],
+        "counts": {
+          "spelling_variations": 71,
+          "case_normalizations": 5,
+          "abbreviations_preserved": 17,
+          "canonical_words_with_2plus_variants": 1,
+          "variation_types": {
+            "VOWEL_LENGTH_VARIANT": 34,
+            "FINAL_VOWEL_OMISSION": 9,
+            "OTHER_PHONETIC_VARIANT": 17,
+            "ELONGATION": 4,
+            "MISSING_GEMINATION": 7
+          },
+          "elongation_examples": 4
+        }
+      }
+    }
+  },
+  "spelling_variations": [
+    {
+      "canonical_form": "ayakkaam",
+      "observed_variant": "ayakkam",
+      "language": "MALAYALAM",
+      "english_meaning": "I'll send",
+      "source_conversation_id": "SYN_ANJ_0008",
+      "source_message_id": "SYN_ANJ_0008_M006",
+      "all_source_message_ids": [
+        "SYN_ANJ_0008_M006"
+      ],
+      "synthetic": true,
+      "observed_in": "synthetic_pilot_batch_only",
+      "review_status": "PENDING",
+      "variation_type": "LONG_VOWEL_MARKING",
+      "depends_on_convention": "N3",
+      "notes": "Canonical depends on owner-approved convention N3.",
+      "source_batch": 1
+    },
+    {
+      "canonical_form": "ayyo",
+      "observed_variant": "ayyoooo",
+      "language": "MALAYALAM",
+      "english_meaning": "oh no (elongated for emphasis)",
+      "source_conversation_id": "SYN_ANJ_0007",
+      "source_message_id": "SYN_ANJ_0007_M004",
+      "all_source_message_ids": [
+        "SYN_ANJ_0007_M004"
+      ],
+      "synthetic": true,
+      "observed_in": "synthetic_pilot_batch_only",
+      "review_status": "PENDING",
+      "variation_type": "ELONGATION",
+      "depends_on_convention": "N10",
+      "notes": "Letter elongation for emphasis; collapses to the canonical word.",
+      "source_batch": 1
+    },
+    {
+      "canonical_form": "cheyyaam",
+      "observed_variant": "cheyyam",
+      "language": "MALAYALAM",
+      "english_meaning": "will do",
+      "source_conversation_id": "SYN_ANJ_0001",
+      "source_message_id": "SYN_ANJ_0001_M005",
+      "all_source_message_ids": [
+        "SYN_ANJ_0001_M005",
+        "SYN_ANJ_0003_M007"
+      ],
+      "synthetic": true,
+      "observed_in": "synthetic_pilot_batch_only",
+      "review_status": "PENDING",
+      "variation_type": "LONG_VOWEL_MARKING",
+      "depends_on_convention": "N3",
+      "notes": "Audit N-01: sentence-level normalization in SYN_ANJ_0001_M005 still says 'cheyyam'.",
+      "source_batch": 1
+    },
+    {
+      "canonical_form": "enikku",
+      "observed_variant": "eniku",
+      "language": "MALAYALAM",
+      "english_meaning": "to me / I (have)",
+      "source_conversation_id": "SYN_ANJ_0009",
+      "source_message_id": "SYN_ANJ_0009_M002",
+      "all_source_message_ids": [
+        "SYN_ANJ_0009_M002"
+      ],
+      "synthetic": true,
+      "observed_in": "synthetic_pilot_batch_only",
+      "review_status": "PENDING",
+      "variation_type": "MISSING_GEMINATION",
+      "depends_on_convention": "N5",
+      "notes": "Canonical depends on owner-approved convention N5.",
+      "source_batch": 1
+    },
+    {
+      "canonical_form": "ethunnundu",
+      "observed_variant": "ethunnund",
+      "language": "MALAYALAM",
+      "english_meaning": "is arriving",
+      "source_conversation_id": "SYN_ANJ_0004",
+      "source_message_id": "SYN_ANJ_0004_M005",
+      "all_source_message_ids": [
+        "SYN_ANJ_0004_M005"
+      ],
+      "synthetic": true,
+      "observed_in": "synthetic_pilot_batch_only",
+      "review_status": "PENDING",
+      "variation_type": "FINAL_VOWEL_OMISSION",
+      "depends_on_convention": "N4",
+      "notes": "Canonical depends on owner-approved convention N4.",
+      "source_batch": 1
+    },
+    {
+      "canonical_form": "evideyaa",
+      "observed_variant": "evideya",
+      "language": "MALAYALAM",
+      "english_meaning": "where is it?",
+      "source_conversation_id": "SYN_ANJ_0009",
+      "source_message_id": "SYN_ANJ_0009_M005",
+      "all_source_message_ids": [
+        "SYN_ANJ_0009_M005"
+      ],
+      "synthetic": true,
+      "observed_in": "synthetic_pilot_batch_only",
+      "review_status": "PENDING",
+      "variation_type": "LONG_VOWEL_MARKING",
+      "depends_on_convention": "N8",
+      "notes": "Contraction; kept as one token.",
+      "source_batch": 1
+    },
+    {
+      "canonical_form": "innu",
+      "observed_variant": "inn",
+      "language": "MALAYALAM",
+      "english_meaning": "today",
+      "source_conversation_id": "SYN_ANJ_0002",
+      "source_message_id": "SYN_ANJ_0002_M002",
+      "all_source_message_ids": [
+        "SYN_ANJ_0002_M002"
+      ],
+      "synthetic": true,
+      "observed_in": "synthetic_pilot_batch_only",
+      "review_status": "PENDING",
+      "variation_type": "FINAL_VOWEL_OMISSION",
+      "depends_on_convention": "N4",
+      "notes": "Canonical depends on owner-approved convention N4.",
+      "source_batch": 1
+    },
+    {
+      "canonical_form": "kaanaam",
+      "observed_variant": "kaanam",
+      "language": "MALAYALAM",
+      "english_meaning": "let's meet / we can meet",
+      "source_conversation_id": "SYN_ANJ_0001",
+      "source_message_id": "SYN_ANJ_0001_M003",
+      "all_source_message_ids": [
+        "SYN_ANJ_0001_M003"
+      ],
+      "synthetic": true,
+      "observed_in": "synthetic_pilot_batch_only",
+      "review_status": "PENDING",
+      "variation_type": "LONG_VOWEL_MARKING",
+      "depends_on_convention": "N3",
+      "notes": "Canonical depends on owner-approved convention N3.",
+      "source_batch": 1
+    },
+    {
+      "canonical_form": "kazhicho",
+      "observed_variant": "kayicho",
+      "language": "MALAYALAM",
+      "english_meaning": "did you eat?",
+      "source_conversation_id": "SYN_ANJ_0002",
+      "source_message_id": "SYN_ANJ_0002_M001",
+      "all_source_message_ids": [
+        "SYN_ANJ_0002_M001"
+      ],
+      "synthetic": true,
+      "observed_in": "synthetic_pilot_batch_only",
+      "review_status": "PENDING",
+      "variation_type": "CONSONANT_SUBSTITUTION",
+      "depends_on_convention": "N6",
+      "notes": "Plausibility of 'kayicho' as a real informal spelling is unverified.",
+      "source_batch": 1
+    },
+    {
+      "canonical_form": "manikkaa",
+      "observed_variant": "manikka",
+      "language": "MALAYALAM",
+      "english_meaning": "at what o'clock (contracted from 'manikku aanu')",
+      "source_conversation_id": "SYN_ANJ_0005",
+      "source_message_id": "SYN_ANJ_0005_M001",
+      "all_source_message_ids": [
+        "SYN_ANJ_0005_M001"
+      ],
+      "synthetic": true,
+      "observed_in": "synthetic_pilot_batch_only",
+      "review_status": "PENDING",
+      "variation_type": "LONG_VOWEL_MARKING",
+      "depends_on_convention": "N8",
+      "notes": "Contraction of 'manikku aanu' is my inference.",
+      "source_batch": 1
+    },
+    {
+      "canonical_form": "manikku",
+      "observed_variant": "manikk",
+      "language": "MALAYALAM",
+      "english_meaning": "at (o'clock)",
+      "source_conversation_id": "SYN_ANJ_0001",
+      "source_message_id": "SYN_ANJ_0001_M003",
+      "all_source_message_ids": [
+        "SYN_ANJ_0001_M003",
+        "SYN_ANJ_0003_M007",
+        "SYN_ANJ_0008_M001"
+      ],
+      "synthetic": true,
+      "observed_in": "synthetic_pilot_batch_only",
+      "review_status": "PENDING",
+      "variation_type": "FINAL_VOWEL_OMISSION",
+      "depends_on_convention": "N4",
+      "notes": "Canonical depends on owner-approved convention N4.",
+      "source_batch": 1
+    },
+    {
+      "canonical_form": "naale",
+      "observed_variant": "nale",
+      "language": "MALAYALAM",
+      "english_meaning": "tomorrow",
+      "source_conversation_id": "SYN_ANJ_0001",
+      "source_message_id": "SYN_ANJ_0001_M001",
+      "all_source_message_ids": [
+        "SYN_ANJ_0001_M001",
+        "SYN_ANJ_0001_M002",
+        "SYN_ANJ_0003_M001",
+        "SYN_ANJ_0010_M003"
+      ],
+      "synthetic": true,
+      "observed_in": "synthetic_pilot_batch_only",
+      "review_status": "PENDING",
+      "variation_type": "LONG_VOWEL_MARKING",
+      "depends_on_convention": "N3",
+      "notes": "Canonical depends on owner-approved convention N3.",
+      "source_batch": 1
+    },
+    {
+      "canonical_form": "parayaanundu",
+      "observed_variant": "parayanund",
+      "language": "MALAYALAM",
+      "english_meaning": "have to say",
+      "source_conversation_id": "SYN_ANJ_0009",
+      "source_message_id": "SYN_ANJ_0009_M002",
+      "all_source_message_ids": [
+        "SYN_ANJ_0009_M002"
+      ],
+      "synthetic": true,
+      "observed_in": "synthetic_pilot_batch_only",
+      "review_status": "PENDING",
+      "variation_type": "COMBINED_LONG_VOWEL_AND_FINAL_VOWEL",
+      "depends_on_convention": "N3+N4",
+      "notes": "Canonical depends on owner-approved convention N3+N4.",
+      "source_batch": 1
+    },
+    {
+      "canonical_form": "sukhamaano",
+      "observed_variant": "sukhamano",
+      "language": "MALAYALAM",
+      "english_meaning": "are you well?",
+      "source_conversation_id": "SYN_ANJ_0009",
+      "source_message_id": "SYN_ANJ_0009_M001",
+      "all_source_message_ids": [
+        "SYN_ANJ_0009_M001"
+      ],
+      "synthetic": true,
+      "observed_in": "synthetic_pilot_batch_only",
+      "review_status": "PENDING",
+      "variation_type": "LONG_VOWEL_MARKING",
+      "depends_on_convention": "N3",
+      "notes": "Canonical depends on owner-approved convention N3.",
+      "source_batch": 1
+    },
+    {
+      "canonical_form": "undu",
+      "observed_variant": "und",
+      "language": "MALAYALAM",
+      "english_meaning": "there are / I have",
+      "source_conversation_id": "SYN_ANJ_0003",
+      "source_message_id": "SYN_ANJ_0003_M006",
+      "all_source_message_ids": [
+        "SYN_ANJ_0003_M006",
+        "SYN_ANJ_0008_M005",
+        "SYN_ANJ_0009_M001",
+        "SYN_ANJ_0009_M006"
+      ],
+      "synthetic": true,
+      "observed_in": "synthetic_pilot_batch_only",
+      "review_status": "PENDING",
+      "variation_type": "FINAL_VOWEL_OMISSION",
+      "depends_on_convention": "N4",
+      "notes": "Canonical depends on owner-approved convention N4.",
+      "source_batch": 1
+    },
+    {
+      "canonical_form": "vaangikko",
+      "observed_variant": "vangikko",
+      "language": "MALAYALAM",
+      "english_meaning": "go ahead and buy",
+      "source_conversation_id": "SYN_ANJ_0002",
+      "source_message_id": "SYN_ANJ_0002_M006",
+      "all_source_message_ids": [
+        "SYN_ANJ_0002_M006"
+      ],
+      "synthetic": true,
+      "observed_in": "synthetic_pilot_batch_only",
+      "review_status": "PENDING",
+      "variation_type": "LONG_VOWEL_MARKING",
+      "depends_on_convention": "N3",
+      "notes": "Canonical depends on owner-approved convention N3.",
+      "source_batch": 1
+    },
+    {
+      "canonical_form": "vaikunneram",
+      "observed_variant": "vykunneram",
+      "language": "MALAYALAM",
+      "english_meaning": "evening",
+      "source_conversation_id": "SYN_ANJ_0001",
+      "source_message_id": "SYN_ANJ_0001_M003",
+      "all_source_message_ids": [
+        "SYN_ANJ_0001_M003"
+      ],
+      "synthetic": true,
+      "observed_in": "synthetic_pilot_batch_only",
+      "review_status": "PENDING",
+      "variation_type": "DIPHTHONG_SPELLING",
+      "depends_on_convention": "N6",
+      "notes": "Plausibility unverified.",
+      "source_batch": 1
+    },
+    {
+      "canonical_form": "vechittundu",
+      "observed_variant": "vechittund",
+      "language": "MALAYALAM",
+      "english_meaning": "have kept",
+      "source_conversation_id": "SYN_ANJ_0007",
+      "source_message_id": "SYN_ANJ_0007_M006",
+      "all_source_message_ids": [
+        "SYN_ANJ_0007_M006"
+      ],
+      "synthetic": true,
+      "observed_in": "synthetic_pilot_batch_only",
+      "review_status": "PENDING",
+      "variation_type": "FINAL_VOWEL_OMISSION",
+      "depends_on_convention": "N4",
+      "notes": "Canonical depends on owner-approved convention N4.",
+      "source_batch": 1
+    },
+    {
+      "canonical_form": "vilikkaam",
+      "observed_variant": "vilikkam",
+      "language": "MALAYALAM",
+      "english_meaning": "I'll call",
+      "source_conversation_id": "SYN_ANJ_0005",
+      "source_message_id": "SYN_ANJ_0005_M006",
+      "all_source_message_ids": [
+        "SYN_ANJ_0005_M006"
+      ],
+      "synthetic": true,
+      "observed_in": "synthetic_pilot_batch_only",
+      "review_status": "PENDING",
+      "variation_type": "LONG_VOWEL_MARKING",
+      "depends_on_convention": "N3",
+      "notes": "Canonical depends on owner-approved convention N3.",
+      "source_batch": 1
+    },
+    {
+      "canonical_form": "aakaan",
+      "observed_variant": "aakan",
+      "language": "MALAYALAM",
+      "english_meaning": "to become / to be (able)",
+      "source_conversation_id": "SYN_ANJ_0011",
+      "source_message_id": "SYN_ANJ_0011_M002",
+      "all_source_message_ids": [
+        "SYN_ANJ_0011_M002"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "aakkiyaal",
+      "observed_variant": "aakkiyal",
+      "language": "MALAYALAM",
+      "english_meaning": "if (you) make",
+      "source_conversation_id": "SYN_ANJ_0029",
+      "source_message_id": "SYN_ANJ_0029_M003",
+      "all_source_message_ids": [
+        "SYN_ANJ_0029_M003"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "aanu",
+      "observed_variant": "aan",
+      "language": "MALAYALAM",
+      "english_meaning": "is",
+      "source_conversation_id": "SYN_ANJ_0011",
+      "source_message_id": "SYN_ANJ_0011_M001",
+      "all_source_message_ids": [
+        "SYN_ANJ_0011_M001"
+      ],
+      "variation_type": "FINAL_VOWEL_OMISSION",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "aaraanennu",
+      "observed_variant": "aarannu",
+      "language": "MALAYALAM",
+      "english_meaning": "who (it) is",
+      "source_conversation_id": "SYN_ANJ_0022",
+      "source_message_id": "SYN_ANJ_0022_M001",
+      "all_source_message_ids": [
+        "SYN_ANJ_0022_M001"
+      ],
+      "variation_type": "OTHER_PHONETIC_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "aayittundu",
+      "observed_variant": "aayittund",
+      "language": "MALAYALAM",
+      "english_meaning": "has turned out",
+      "source_conversation_id": "SYN_ANJ_0023",
+      "source_message_id": "SYN_ANJ_0023_M007",
+      "all_source_message_ids": [
+        "SYN_ANJ_0023_M007"
+      ],
+      "variation_type": "FINAL_VOWEL_OMISSION",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "ariyaamo",
+      "observed_variant": "ariyamo",
+      "language": "MALAYALAM",
+      "english_meaning": "do you know?",
+      "source_conversation_id": "SYN_ANJ_0012",
+      "source_message_id": "SYN_ANJ_0012_M001",
+      "all_source_message_ids": [
+        "SYN_ANJ_0012_M001",
+        "SYN_ANJ_0022_M001"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "ariyaavunnathu",
+      "observed_variant": "ariyavunnathu",
+      "language": "MALAYALAM",
+      "english_meaning": "what (you) know",
+      "source_conversation_id": "SYN_ANJ_0035",
+      "source_message_id": "SYN_ANJ_0035_M007",
+      "all_source_message_ids": [
+        "SYN_ANJ_0035_M007"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "ariyikkaam",
+      "observed_variant": "ariyikkam",
+      "language": "MALAYALAM",
+      "english_meaning": "I'll inform",
+      "source_conversation_id": "SYN_ANJ_0011",
+      "source_message_id": "SYN_ANJ_0011_M008",
+      "all_source_message_ids": [
+        "SYN_ANJ_0011_M008"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "ariyikkaamo",
+      "observed_variant": "ariyikkamo",
+      "language": "MALAYALAM",
+      "english_meaning": "can (you) inform?",
+      "source_conversation_id": "SYN_ANJ_0026",
+      "source_message_id": "SYN_ANJ_0026_M007",
+      "all_source_message_ids": [
+        "SYN_ANJ_0026_M007",
+        "SYN_ANJ_0029_M007"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "avalkku",
+      "observed_variant": "avalku",
+      "language": "MALAYALAM",
+      "english_meaning": "to her",
+      "source_conversation_id": "SYN_ANJ_0030",
+      "source_message_id": "SYN_ANJ_0030_M004",
+      "all_source_message_ids": [
+        "SYN_ANJ_0030_M004"
+      ],
+      "variation_type": "MISSING_GEMINATION",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "ayakkaam",
+      "observed_variant": "ayakkam",
+      "language": "MALAYALAM",
+      "english_meaning": "I'll send",
+      "source_conversation_id": "SYN_ANJ_0012",
+      "source_message_id": "SYN_ANJ_0012_M005",
+      "all_source_message_ids": [
+        "SYN_ANJ_0012_M005",
+        "SYN_ANJ_0029_M004"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "bhaagyam",
+      "observed_variant": "bhagyam",
+      "language": "MALAYALAM",
+      "english_meaning": "luck",
+      "source_conversation_id": "SYN_ANJ_0011",
+      "source_message_id": "SYN_ANJ_0011_M008",
+      "all_source_message_ids": [
+        "SYN_ANJ_0011_M008"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "cheytho",
+      "observed_variant": "cheythoo",
+      "language": "MALAYALAM",
+      "english_meaning": "did (you) do?",
+      "source_conversation_id": "SYN_ANJ_0011",
+      "source_message_id": "SYN_ANJ_0011_M001",
+      "all_source_message_ids": [
+        "SYN_ANJ_0011_M001",
+        "SYN_ANJ_0015_M001"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "cheyyaam",
+      "observed_variant": "cheyyam",
+      "language": "MALAYALAM",
+      "english_meaning": "will do / can do",
+      "source_conversation_id": "SYN_ANJ_0019",
+      "source_message_id": "SYN_ANJ_0019_M005",
+      "all_source_message_ids": [
+        "SYN_ANJ_0019_M005",
+        "SYN_ANJ_0030_M002",
+        "SYN_ANJ_0035_M007"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "cheyyaamo",
+      "observed_variant": "cheyyamo",
+      "language": "MALAYALAM",
+      "english_meaning": "can (you) do?",
+      "source_conversation_id": "SYN_ANJ_0017",
+      "source_message_id": "SYN_ANJ_0017_M001",
+      "all_source_message_ids": [
+        "SYN_ANJ_0017_M001",
+        "SYN_ANJ_0027_M001"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "cheyyaan",
+      "observed_variant": "cheyyan",
+      "language": "MALAYALAM",
+      "english_meaning": "to do",
+      "source_conversation_id": "SYN_ANJ_0029",
+      "source_message_id": "SYN_ANJ_0029_M001",
+      "all_source_message_ids": [
+        "SYN_ANJ_0029_M001",
+        "SYN_ANJ_0030_M005"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "edukkaam",
+      "observed_variant": "edukkam",
+      "language": "MALAYALAM",
+      "english_meaning": "I'll take",
+      "source_conversation_id": "SYN_ANJ_0011",
+      "source_message_id": "SYN_ANJ_0011_M006",
+      "all_source_message_ids": [
+        "SYN_ANJ_0011_M006",
+        "SYN_ANJ_0013_M003"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "ellaam",
+      "observed_variant": "ellam",
+      "language": "MALAYALAM",
+      "english_meaning": "all",
+      "source_conversation_id": "SYN_ANJ_0030",
+      "source_message_id": "SYN_ANJ_0030_M006",
+      "all_source_message_ids": [
+        "SYN_ANJ_0030_M006"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "ellaarum",
+      "observed_variant": "ellarum",
+      "language": "MALAYALAM",
+      "english_meaning": "everyone",
+      "source_conversation_id": "SYN_ANJ_0013",
+      "source_message_id": "SYN_ANJ_0013_M007",
+      "all_source_message_ids": [
+        "SYN_ANJ_0013_M007"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "ennaal",
+      "observed_variant": "ennal",
+      "language": "MALAYALAM",
+      "english_meaning": "then / in that case",
+      "source_conversation_id": "SYN_ANJ_0016",
+      "source_message_id": "SYN_ANJ_0016_M005",
+      "all_source_message_ids": [
+        "SYN_ANJ_0016_M005"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "enthaa",
+      "observed_variant": "entha",
+      "language": "MALAYALAM",
+      "english_meaning": "what / what's up (sense by context)",
+      "source_conversation_id": "SYN_ANJ_0016",
+      "source_message_id": "SYN_ANJ_0016_M001",
+      "all_source_message_ids": [
+        "SYN_ANJ_0016_M001"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "ethaam",
+      "observed_variant": "etham",
+      "language": "MALAYALAM",
+      "english_meaning": "can reach",
+      "source_conversation_id": "SYN_ANJ_0020",
+      "source_message_id": "SYN_ANJ_0020_M004",
+      "all_source_message_ids": [
+        "SYN_ANJ_0020_M004",
+        "SYN_ANJ_0034_M008"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "ethikkaam",
+      "observed_variant": "ethikkam",
+      "language": "MALAYALAM",
+      "english_meaning": "I'll bring",
+      "source_conversation_id": "SYN_ANJ_0023",
+      "source_message_id": "SYN_ANJ_0023_M004",
+      "all_source_message_ids": [
+        "SYN_ANJ_0023_M004"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "irikkaan",
+      "observed_variant": "irikkan",
+      "language": "MALAYALAM",
+      "english_meaning": "to sit",
+      "source_conversation_id": "SYN_ANJ_0028",
+      "source_message_id": "SYN_ANJ_0028_M001",
+      "all_source_message_ids": [
+        "SYN_ANJ_0028_M001"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "ittittundu",
+      "observed_variant": "ittittund",
+      "language": "MALAYALAM",
+      "english_meaning": "have put / posted",
+      "source_conversation_id": "SYN_ANJ_0011",
+      "source_message_id": "SYN_ANJ_0011_M007",
+      "all_source_message_ids": [
+        "SYN_ANJ_0011_M007"
+      ],
+      "variation_type": "FINAL_VOWEL_OMISSION",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "kalyaanam",
+      "observed_variant": "kalyanam",
+      "language": "MALAYALAM",
+      "english_meaning": "wedding",
+      "source_conversation_id": "SYN_ANJ_0026",
+      "source_message_id": "SYN_ANJ_0026_M001",
+      "all_source_message_ids": [
+        "SYN_ANJ_0026_M001"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "kando",
+      "observed_variant": "kandoo",
+      "language": "MALAYALAM",
+      "english_meaning": "did (you) see?",
+      "source_conversation_id": "SYN_ANJ_0022",
+      "source_message_id": "SYN_ANJ_0022_M001",
+      "all_source_message_ids": [
+        "SYN_ANJ_0022_M001"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "kelkku",
+      "observed_variant": "kelku",
+      "language": "MALAYALAM",
+      "english_meaning": "listen",
+      "source_conversation_id": "SYN_ANJ_0027",
+      "source_message_id": "SYN_ANJ_0027_M004",
+      "all_source_message_ids": [
+        "SYN_ANJ_0027_M004"
+      ],
+      "variation_type": "MISSING_GEMINATION",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "kuravaanu",
+      "observed_variant": "kurava",
+      "language": "MALAYALAM",
+      "english_meaning": "is low",
+      "source_conversation_id": "SYN_ANJ_0029",
+      "source_message_id": "SYN_ANJ_0029_M003",
+      "all_source_message_ids": [
+        "SYN_ANJ_0029_M003"
+      ],
+      "variation_type": "OTHER_PHONETIC_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "kuraykkaam",
+      "observed_variant": "kuraykkam",
+      "language": "MALAYALAM",
+      "english_meaning": "can reduce",
+      "source_conversation_id": "SYN_ANJ_0016",
+      "source_message_id": "SYN_ANJ_0016_M002",
+      "all_source_message_ids": [
+        "SYN_ANJ_0016_M002"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "kuraykkaan",
+      "observed_variant": "kuraikkan",
+      "language": "MALAYALAM",
+      "english_meaning": "to reduce",
+      "source_conversation_id": "SYN_ANJ_0016",
+      "source_message_id": "SYN_ANJ_0016_M004",
+      "all_source_message_ids": [
+        "SYN_ANJ_0016_M004"
+      ],
+      "variation_type": "OTHER_PHONETIC_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "kuttikalkku",
+      "observed_variant": "kuttikalku",
+      "language": "MALAYALAM",
+      "english_meaning": "for the children",
+      "source_conversation_id": "SYN_ANJ_0018",
+      "source_message_id": "SYN_ANJ_0018_M004",
+      "all_source_message_ids": [
+        "SYN_ANJ_0018_M004",
+        "SYN_ANJ_0023_M004"
+      ],
+      "variation_type": "MISSING_GEMINATION",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "maathram",
+      "observed_variant": "mathram",
+      "language": "MALAYALAM",
+      "english_meaning": "only",
+      "source_conversation_id": "SYN_ANJ_0029",
+      "source_message_id": "SYN_ANJ_0029_M004",
+      "all_source_message_ids": [
+        "SYN_ANJ_0029_M004"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "maathrame",
+      "observed_variant": "mathrame",
+      "language": "MALAYALAM",
+      "english_meaning": "only",
+      "source_conversation_id": "SYN_ANJ_0028",
+      "source_message_id": "SYN_ANJ_0028_M004",
+      "all_source_message_ids": [
+        "SYN_ANJ_0028_M004",
+        "SYN_ANJ_0035_M001"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "manikku",
+      "observed_variant": "manikk",
+      "language": "MALAYALAM",
+      "english_meaning": "at (o'clock)",
+      "source_conversation_id": "SYN_ANJ_0013",
+      "source_message_id": "SYN_ANJ_0013_M004",
+      "all_source_message_ids": [
+        "SYN_ANJ_0013_M004",
+        "SYN_ANJ_0013_M004",
+        "SYN_ANJ_0020_M003",
+        "SYN_ANJ_0034_M008"
+      ],
+      "variation_type": "FINAL_VOWEL_OMISSION",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "naale",
+      "observed_variant": "nale",
+      "language": "MALAYALAM",
+      "english_meaning": "tomorrow",
+      "source_conversation_id": "SYN_ANJ_0012",
+      "source_message_id": "SYN_ANJ_0012_M001",
+      "all_source_message_ids": [
+        "SYN_ANJ_0012_M001",
+        "SYN_ANJ_0028_M001"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "nilkkaam",
+      "observed_variant": "nilkkam",
+      "language": "MALAYALAM",
+      "english_meaning": "can stand / wait",
+      "source_conversation_id": "SYN_ANJ_0030",
+      "source_message_id": "SYN_ANJ_0030_M006",
+      "all_source_message_ids": [
+        "SYN_ANJ_0030_M006"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "ninnu",
+      "observed_variant": "ninn",
+      "language": "MALAYALAM",
+      "english_meaning": "from (ablative)",
+      "source_conversation_id": "SYN_ANJ_0011",
+      "source_message_id": "SYN_ANJ_0011_M006",
+      "all_source_message_ids": [
+        "SYN_ANJ_0011_M006",
+        "SYN_ANJ_0013_M003"
+      ],
+      "variation_type": "FINAL_VOWEL_OMISSION",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "nokkaam",
+      "observed_variant": "nokkam",
+      "language": "MALAYALAM",
+      "english_meaning": "let's look / I'll check",
+      "source_conversation_id": "SYN_ANJ_0013",
+      "source_message_id": "SYN_ANJ_0013_M002",
+      "all_source_message_ids": [
+        "SYN_ANJ_0013_M002",
+        "SYN_ANJ_0015_M006",
+        "SYN_ANJ_0026_M002",
+        "SYN_ANJ_0035_M007"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "paranjaal",
+      "observed_variant": "paranjal",
+      "language": "MALAYALAM",
+      "english_meaning": "if (you) say",
+      "source_conversation_id": "SYN_ANJ_0030",
+      "source_message_id": "SYN_ANJ_0030_M005",
+      "all_source_message_ids": [
+        "SYN_ANJ_0030_M005"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "parayaamo",
+      "observed_variant": "parayamo",
+      "language": "MALAYALAM",
+      "english_meaning": "could (you) tell?",
+      "source_conversation_id": "SYN_ANJ_0021",
+      "source_message_id": "SYN_ANJ_0021_M002",
+      "all_source_message_ids": [
+        "SYN_ANJ_0021_M002"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "parayu",
+      "observed_variant": "parayoo",
+      "language": "MALAYALAM",
+      "english_meaning": "tell (please)",
+      "source_conversation_id": "SYN_ANJ_0030",
+      "source_message_id": "SYN_ANJ_0030_M008",
+      "all_source_message_ids": [
+        "SYN_ANJ_0030_M008"
+      ],
+      "variation_type": "OTHER_PHONETIC_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "pokaam",
+      "observed_variant": "pokam",
+      "language": "MALAYALAM",
+      "english_meaning": "let's go",
+      "source_conversation_id": "SYN_ANJ_0013",
+      "source_message_id": "SYN_ANJ_0013_M007",
+      "all_source_message_ids": [
+        "SYN_ANJ_0013_M007"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "poyaal",
+      "observed_variant": "poyal",
+      "language": "MALAYALAM",
+      "english_meaning": "if (we) go",
+      "source_conversation_id": "SYN_ANJ_0020",
+      "source_message_id": "SYN_ANJ_0020_M004",
+      "all_source_message_ids": [
+        "SYN_ANJ_0020_M004"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "raathri",
+      "observed_variant": "rathri",
+      "language": "MALAYALAM",
+      "english_meaning": "night",
+      "source_conversation_id": "SYN_ANJ_0018",
+      "source_message_id": "SYN_ANJ_0018_M005",
+      "all_source_message_ids": [
+        "SYN_ANJ_0018_M005"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "thaa",
+      "observed_variant": "tha",
+      "language": "MALAYALAM",
+      "english_meaning": "give",
+      "source_conversation_id": "SYN_ANJ_0011",
+      "source_message_id": "SYN_ANJ_0011_M006",
+      "all_source_message_ids": [
+        "SYN_ANJ_0011_M006"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "thaazhe",
+      "observed_variant": "thazhe",
+      "language": "MALAYALAM",
+      "english_meaning": "below / lower",
+      "source_conversation_id": "SYN_ANJ_0016",
+      "source_message_id": "SYN_ANJ_0016_M003",
+      "all_source_message_ids": [
+        "SYN_ANJ_0016_M003"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "tharaam",
+      "observed_variant": "tharam",
+      "language": "MALAYALAM",
+      "english_meaning": "I'll give",
+      "source_conversation_id": "SYN_ANJ_0016",
+      "source_message_id": "SYN_ANJ_0016_M004",
+      "all_source_message_ids": [
+        "SYN_ANJ_0016_M004"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "undaakki",
+      "observed_variant": "undakki",
+      "language": "MALAYALAM",
+      "english_meaning": "made",
+      "source_conversation_id": "SYN_ANJ_0034",
+      "source_message_id": "SYN_ANJ_0034_M006",
+      "all_source_message_ids": [
+        "SYN_ANJ_0034_M006"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "undaayathu",
+      "observed_variant": "undayathu",
+      "language": "MALAYALAM",
+      "english_meaning": "that (you) were there / that happened",
+      "source_conversation_id": "SYN_ANJ_0011",
+      "source_message_id": "SYN_ANJ_0011_M008",
+      "all_source_message_ids": [
+        "SYN_ANJ_0011_M008"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "undu",
+      "observed_variant": "und",
+      "language": "MALAYALAM",
+      "english_meaning": "there is / have",
+      "source_conversation_id": "SYN_ANJ_0018",
+      "source_message_id": "SYN_ANJ_0018_M005",
+      "all_source_message_ids": [
+        "SYN_ANJ_0018_M005",
+        "SYN_ANJ_0025_M004",
+        "SYN_ANJ_0035_M003",
+        "SYN_ANJ_0035_M003"
+      ],
+      "variation_type": "FINAL_VOWEL_OMISSION",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "urappaakkanam",
+      "observed_variant": "urappakkanam",
+      "language": "MALAYALAM",
+      "english_meaning": "should make sure",
+      "source_conversation_id": "SYN_ANJ_0021",
+      "source_message_id": "SYN_ANJ_0021_M007",
+      "all_source_message_ids": [
+        "SYN_ANJ_0021_M007"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "vaangendi",
+      "observed_variant": "vangendi",
+      "language": "MALAYALAM",
+      "english_meaning": "(having) to buy",
+      "source_conversation_id": "SYN_ANJ_0018",
+      "source_message_id": "SYN_ANJ_0018_M005",
+      "all_source_message_ids": [
+        "SYN_ANJ_0018_M005"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "vaangikkaam",
+      "observed_variant": "vangikkam",
+      "language": "MALAYALAM",
+      "english_meaning": "I'll buy",
+      "source_conversation_id": "SYN_ANJ_0013",
+      "source_message_id": "SYN_ANJ_0013_M007",
+      "all_source_message_ids": [
+        "SYN_ANJ_0013_M007"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "varaam",
+      "observed_variant": "varam",
+      "language": "MALAYALAM",
+      "english_meaning": "I'll come",
+      "source_conversation_id": "SYN_ANJ_0034",
+      "source_message_id": "SYN_ANJ_0034_M006",
+      "all_source_message_ids": [
+        "SYN_ANJ_0034_M006"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "vichaarichu",
+      "observed_variant": "vicharichu",
+      "language": "MALAYALAM",
+      "english_meaning": "thought",
+      "source_conversation_id": "SYN_ANJ_0025",
+      "source_message_id": "SYN_ANJ_0025_M003",
+      "all_source_message_ids": [
+        "SYN_ANJ_0025_M003"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "vilikkaam",
+      "observed_variant": "vilikkam",
+      "language": "MALAYALAM",
+      "english_meaning": "let's call",
+      "source_conversation_id": "SYN_ANJ_0013",
+      "source_message_id": "SYN_ANJ_0013_M005",
+      "all_source_message_ids": [
+        "SYN_ANJ_0013_M005",
+        "SYN_ANJ_0030_M005"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_2_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "aalochikku",
+      "observed_variant": "alochikku",
+      "language": "MALAYALAM",
+      "english_meaning": "think",
+      "source_conversation_id": "SYN_ANJ_0045",
+      "source_message_id": "SYN_ANJ_0045_M002",
+      "all_source_message_ids": [
+        "SYN_ANJ_0045_M002"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "aano",
+      "observed_variant": "ano",
+      "language": "MALAYALAM",
+      "english_meaning": "is it? (question particle)",
+      "source_conversation_id": "SYN_ANJ_0077",
+      "source_message_id": "SYN_ANJ_0077_M004",
+      "all_source_message_ids": [
+        "SYN_ANJ_0077_M004"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "aanu",
+      "observed_variant": "aan",
+      "language": "MALAYALAM",
+      "english_meaning": "is",
+      "source_conversation_id": "SYN_ANJ_0036",
+      "source_message_id": "SYN_ANJ_0036_M006",
+      "all_source_message_ids": [
+        "SYN_ANJ_0036_M006"
+      ],
+      "variation_type": "FINAL_VOWEL_OMISSION",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "aaraanu",
+      "observed_variant": "aarannu",
+      "language": "MALAYALAM",
+      "english_meaning": "who is",
+      "source_conversation_id": "SYN_ANJ_0059",
+      "source_message_id": "SYN_ANJ_0059_M004",
+      "all_source_message_ids": [
+        "SYN_ANJ_0059_M004"
+      ],
+      "variation_type": "OTHER_PHONETIC_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "aavunnundu",
+      "observed_variant": "aavunnund",
+      "language": "MALAYALAM",
+      "english_meaning": "is being",
+      "source_conversation_id": "SYN_ANJ_0060",
+      "source_message_id": "SYN_ANJ_0060_M003",
+      "all_source_message_ids": [
+        "SYN_ANJ_0060_M003"
+      ],
+      "variation_type": "FINAL_VOWEL_OMISSION",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "appo",
+      "observed_variant": "apol",
+      "language": "MALAYALAM",
+      "english_meaning": "then",
+      "source_conversation_id": "SYN_ANJ_0075",
+      "source_message_id": "SYN_ANJ_0075_M005",
+      "all_source_message_ids": [
+        "SYN_ANJ_0075_M005"
+      ],
+      "variation_type": "OTHER_PHONETIC_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "athu",
+      "observed_variant": "atu",
+      "language": "MALAYALAM",
+      "english_meaning": "that",
+      "source_conversation_id": "SYN_ANJ_0091",
+      "source_message_id": "SYN_ANJ_0091_M002",
+      "all_source_message_ids": [
+        "SYN_ANJ_0091_M002"
+      ],
+      "variation_type": "OTHER_PHONETIC_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "ayyo",
+      "observed_variant": "ayyoo",
+      "language": "MALAYALAM",
+      "english_meaning": "(exclamation: oh no / wow, by context)",
+      "source_conversation_id": "SYN_ANJ_0044",
+      "source_message_id": "SYN_ANJ_0044_M004",
+      "all_source_message_ids": [
+        "SYN_ANJ_0044_M004"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "ayyo",
+      "observed_variant": "ayyooo",
+      "language": "MALAYALAM",
+      "english_meaning": "(exclamation: oh no / wow, by context)",
+      "source_conversation_id": "SYN_ANJ_0083",
+      "source_message_id": "SYN_ANJ_0083_M005",
+      "all_source_message_ids": [
+        "SYN_ANJ_0083_M005"
+      ],
+      "variation_type": "ELONGATION",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "cheythittundu",
+      "observed_variant": "cheythittund",
+      "language": "MALAYALAM",
+      "english_meaning": "have done",
+      "source_conversation_id": "SYN_ANJ_0057",
+      "source_message_id": "SYN_ANJ_0057_M001",
+      "all_source_message_ids": [
+        "SYN_ANJ_0057_M001",
+        "SYN_ANJ_0058_M003"
+      ],
+      "variation_type": "FINAL_VOWEL_OMISSION",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "cheytho",
+      "observed_variant": "cheythoo",
+      "language": "MALAYALAM",
+      "english_meaning": "did (you) do?",
+      "source_conversation_id": "SYN_ANJ_0043",
+      "source_message_id": "SYN_ANJ_0043_M006",
+      "all_source_message_ids": [
+        "SYN_ANJ_0043_M006",
+        "SYN_ANJ_0046_M001",
+        "SYN_ANJ_0091_M001"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "cheyyaam",
+      "observed_variant": "cheyyam",
+      "language": "MALAYALAM",
+      "english_meaning": "will do / can do",
+      "source_conversation_id": "SYN_ANJ_0073",
+      "source_message_id": "SYN_ANJ_0073_M005",
+      "all_source_message_ids": [
+        "SYN_ANJ_0073_M005",
+        "SYN_ANJ_0078_M001",
+        "SYN_ANJ_0080_M002"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "cheyyaamo",
+      "observed_variant": "cheyyamo",
+      "language": "MALAYALAM",
+      "english_meaning": "can (you) do?",
+      "source_conversation_id": "SYN_ANJ_0088",
+      "source_message_id": "SYN_ANJ_0088_M001",
+      "all_source_message_ids": [
+        "SYN_ANJ_0088_M001"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "chodikkaam",
+      "observed_variant": "chodikkam",
+      "language": "MALAYALAM",
+      "english_meaning": "can ask",
+      "source_conversation_id": "SYN_ANJ_0058",
+      "source_message_id": "SYN_ANJ_0058_M006",
+      "all_source_message_ids": [
+        "SYN_ANJ_0058_M006"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "chodikkaan",
+      "observed_variant": "choodikkaan",
+      "language": "MALAYALAM",
+      "english_meaning": "to ask",
+      "source_conversation_id": "SYN_ANJ_0047",
+      "source_message_id": "SYN_ANJ_0047_M003",
+      "all_source_message_ids": [
+        "SYN_ANJ_0047_M003"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "ellaam",
+      "observed_variant": "ellam",
+      "language": "MALAYALAM",
+      "english_meaning": "all",
+      "source_conversation_id": "SYN_ANJ_0047",
+      "source_message_id": "SYN_ANJ_0047_M007",
+      "all_source_message_ids": [
+        "SYN_ANJ_0047_M007"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "ellaareyum",
+      "observed_variant": "ellaarem",
+      "language": "MALAYALAM",
+      "english_meaning": "everyone (object)",
+      "source_conversation_id": "SYN_ANJ_0079",
+      "source_message_id": "SYN_ANJ_0079_M004",
+      "all_source_message_ids": [
+        "SYN_ANJ_0079_M004"
+      ],
+      "variation_type": "OTHER_PHONETIC_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "elppikkaan",
+      "observed_variant": "elpikkaan",
+      "language": "MALAYALAM",
+      "english_meaning": "to hand over",
+      "source_conversation_id": "SYN_ANJ_0092",
+      "source_message_id": "SYN_ANJ_0092_M001",
+      "all_source_message_ids": [
+        "SYN_ANJ_0092_M001"
+      ],
+      "variation_type": "MISSING_GEMINATION",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "ennaal",
+      "observed_variant": "ennal",
+      "language": "MALAYALAM",
+      "english_meaning": "then / in that case",
+      "source_conversation_id": "SYN_ANJ_0061",
+      "source_message_id": "SYN_ANJ_0061_M005",
+      "all_source_message_ids": [
+        "SYN_ANJ_0061_M005"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "enthaa",
+      "observed_variant": "enthaaaa",
+      "language": "MALAYALAM",
+      "english_meaning": "what / what's up (sense by context)",
+      "source_conversation_id": "SYN_ANJ_0096",
+      "source_message_id": "SYN_ANJ_0096_M002",
+      "all_source_message_ids": [
+        "SYN_ANJ_0096_M002"
+      ],
+      "variation_type": "ELONGATION",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "eppozha",
+      "observed_variant": "eppola",
+      "language": "MALAYALAM",
+      "english_meaning": "when is it?",
+      "source_conversation_id": "SYN_ANJ_0045",
+      "source_message_id": "SYN_ANJ_0045_M002",
+      "all_source_message_ids": [
+        "SYN_ANJ_0045_M002"
+      ],
+      "variation_type": "OTHER_PHONETIC_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "illaathe",
+      "observed_variant": "illathe",
+      "language": "MALAYALAM",
+      "english_meaning": "without",
+      "source_conversation_id": "SYN_ANJ_0058",
+      "source_message_id": "SYN_ANJ_0058_M002",
+      "all_source_message_ids": [
+        "SYN_ANJ_0058_M002"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "ittittundu",
+      "observed_variant": "ittittund",
+      "language": "MALAYALAM",
+      "english_meaning": "have put / posted",
+      "source_conversation_id": "SYN_ANJ_0043",
+      "source_message_id": "SYN_ANJ_0043_M005",
+      "all_source_message_ids": [
+        "SYN_ANJ_0043_M005"
+      ],
+      "variation_type": "FINAL_VOWEL_OMISSION",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "kaanaan",
+      "observed_variant": "kanan",
+      "language": "MALAYALAM",
+      "english_meaning": "to see",
+      "source_conversation_id": "SYN_ANJ_0044",
+      "source_message_id": "SYN_ANJ_0044_M002",
+      "all_source_message_ids": [
+        "SYN_ANJ_0044_M002"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "kaaryam",
+      "observed_variant": "karyam",
+      "language": "MALAYALAM",
+      "english_meaning": "matter / thing",
+      "source_conversation_id": "SYN_ANJ_0037",
+      "source_message_id": "SYN_ANJ_0037_M005",
+      "all_source_message_ids": [
+        "SYN_ANJ_0037_M005",
+        "SYN_ANJ_0039_M002",
+        "SYN_ANJ_0045_M006"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "kando",
+      "observed_variant": "kandoo",
+      "language": "MALAYALAM",
+      "english_meaning": "did (you) see?",
+      "source_conversation_id": "SYN_ANJ_0036",
+      "source_message_id": "SYN_ANJ_0036_M001",
+      "all_source_message_ids": [
+        "SYN_ANJ_0036_M001",
+        "SYN_ANJ_0044_M001"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "kazhinjaal",
+      "observed_variant": "kazhinjal",
+      "language": "MALAYALAM",
+      "english_meaning": "after (it) ends",
+      "source_conversation_id": "SYN_ANJ_0098",
+      "source_message_id": "SYN_ANJ_0098_M005",
+      "all_source_message_ids": [
+        "SYN_ANJ_0098_M005"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "kazhinjittu",
+      "observed_variant": "kazhinjitt",
+      "language": "MALAYALAM",
+      "english_meaning": "after",
+      "source_conversation_id": "SYN_ANJ_0036",
+      "source_message_id": "SYN_ANJ_0036_M006",
+      "all_source_message_ids": [
+        "SYN_ANJ_0036_M006"
+      ],
+      "variation_type": "FINAL_VOWEL_OMISSION",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "kettu",
+      "observed_variant": "ketti",
+      "language": "MALAYALAM",
+      "english_meaning": "(having) listened",
+      "source_conversation_id": "SYN_ANJ_0078",
+      "source_message_id": "SYN_ANJ_0078_M002",
+      "all_source_message_ids": [
+        "SYN_ANJ_0078_M002"
+      ],
+      "variation_type": "OTHER_PHONETIC_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "kittunnundu",
+      "observed_variant": "kittunnund",
+      "language": "MALAYALAM",
+      "english_meaning": "is getting",
+      "source_conversation_id": "SYN_ANJ_0085",
+      "source_message_id": "SYN_ANJ_0085_M003",
+      "all_source_message_ids": [
+        "SYN_ANJ_0085_M003"
+      ],
+      "variation_type": "FINAL_VOWEL_OMISSION",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "kku",
+      "observed_variant": "ku",
+      "language": "MALAYALAM",
+      "english_meaning": "to / for (dative suffix)",
+      "source_conversation_id": "SYN_ANJ_0059",
+      "source_message_id": "SYN_ANJ_0059_M006",
+      "all_source_message_ids": [
+        "SYN_ANJ_0059_M006",
+        "SYN_ANJ_0084_M001"
+      ],
+      "variation_type": "MISSING_GEMINATION",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "kodukkaam",
+      "observed_variant": "kodukkam",
+      "language": "MALAYALAM",
+      "english_meaning": "can give",
+      "source_conversation_id": "SYN_ANJ_0082",
+      "source_message_id": "SYN_ANJ_0082_M004",
+      "all_source_message_ids": [
+        "SYN_ANJ_0082_M004"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "koodi",
+      "observed_variant": "kudi",
+      "language": "MALAYALAM",
+      "english_meaning": "also / more",
+      "source_conversation_id": "SYN_ANJ_0050",
+      "source_message_id": "SYN_ANJ_0050_M001",
+      "all_source_message_ids": [
+        "SYN_ANJ_0050_M001"
+      ],
+      "variation_type": "OTHER_PHONETIC_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "kudikkaam",
+      "observed_variant": "kudikkam",
+      "language": "MALAYALAM",
+      "english_meaning": "can drink",
+      "source_conversation_id": "SYN_ANJ_0061",
+      "source_message_id": "SYN_ANJ_0061_M005",
+      "all_source_message_ids": [
+        "SYN_ANJ_0061_M005"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "kurachu",
+      "observed_variant": "kuruchu",
+      "language": "MALAYALAM",
+      "english_meaning": "a little / some",
+      "source_conversation_id": "SYN_ANJ_0080",
+      "source_message_id": "SYN_ANJ_0080_M003",
+      "all_source_message_ids": [
+        "SYN_ANJ_0080_M003"
+      ],
+      "variation_type": "OTHER_PHONETIC_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "kuttikalkku",
+      "observed_variant": "kuttikalku",
+      "language": "MALAYALAM",
+      "english_meaning": "for the children",
+      "source_conversation_id": "SYN_ANJ_0047",
+      "source_message_id": "SYN_ANJ_0047_M006",
+      "all_source_message_ids": [
+        "SYN_ANJ_0047_M006",
+        "SYN_ANJ_0067_M004",
+        "SYN_ANJ_0070_M003"
+      ],
+      "variation_type": "MISSING_GEMINATION",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "maathram",
+      "observed_variant": "mathram",
+      "language": "MALAYALAM",
+      "english_meaning": "only",
+      "source_conversation_id": "SYN_ANJ_0056",
+      "source_message_id": "SYN_ANJ_0056_M003",
+      "all_source_message_ids": [
+        "SYN_ANJ_0056_M003",
+        "SYN_ANJ_0062_M004",
+        "SYN_ANJ_0071_M004",
+        "SYN_ANJ_0085_M002",
+        "SYN_ANJ_0085_M004"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "maathrame",
+      "observed_variant": "maatramee",
+      "language": "MALAYALAM",
+      "english_meaning": "only",
+      "source_conversation_id": "SYN_ANJ_0097",
+      "source_message_id": "SYN_ANJ_0097_M005",
+      "all_source_message_ids": [
+        "SYN_ANJ_0097_M005"
+      ],
+      "variation_type": "OTHER_PHONETIC_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "maattaam",
+      "observed_variant": "maattam",
+      "language": "MALAYALAM",
+      "english_meaning": "can change",
+      "source_conversation_id": "SYN_ANJ_0065",
+      "source_message_id": "SYN_ANJ_0065_M002",
+      "all_source_message_ids": [
+        "SYN_ANJ_0065_M002"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "muthal",
+      "observed_variant": "mudalu",
+      "language": "MALAYALAM",
+      "english_meaning": "since / from",
+      "source_conversation_id": "SYN_ANJ_0087",
+      "source_message_id": "SYN_ANJ_0087_M001",
+      "all_source_message_ids": [
+        "SYN_ANJ_0087_M001"
+      ],
+      "variation_type": "OTHER_PHONETIC_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "naale",
+      "observed_variant": "nale",
+      "language": "MALAYALAM",
+      "english_meaning": "tomorrow",
+      "source_conversation_id": "SYN_ANJ_0038",
+      "source_message_id": "SYN_ANJ_0038_M006",
+      "all_source_message_ids": [
+        "SYN_ANJ_0038_M006",
+        "SYN_ANJ_0042_M001",
+        "SYN_ANJ_0046_M004",
+        "SYN_ANJ_0047_M007",
+        "SYN_ANJ_0053_M005",
+        "SYN_ANJ_0075_M001",
+        "SYN_ANJ_0076_M001",
+        "SYN_ANJ_0076_M004",
+        "SYN_ANJ_0083_M001"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "nilathu",
+      "observed_variant": "neladu",
+      "language": "MALAYALAM",
+      "english_meaning": "on the floor",
+      "source_conversation_id": "SYN_ANJ_0054",
+      "source_message_id": "SYN_ANJ_0054_M003",
+      "all_source_message_ids": [
+        "SYN_ANJ_0054_M003"
+      ],
+      "variation_type": "OTHER_PHONETIC_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "njan",
+      "observed_variant": "nyan",
+      "language": "MALAYALAM",
+      "english_meaning": "I",
+      "source_conversation_id": "SYN_ANJ_0036",
+      "source_message_id": "SYN_ANJ_0036_M002",
+      "all_source_message_ids": [
+        "SYN_ANJ_0036_M002"
+      ],
+      "variation_type": "OTHER_PHONETIC_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "nokkaam",
+      "observed_variant": "nokkam",
+      "language": "MALAYALAM",
+      "english_meaning": "let's look / I'll check",
+      "source_conversation_id": "SYN_ANJ_0038",
+      "source_message_id": "SYN_ANJ_0038_M002",
+      "all_source_message_ids": [
+        "SYN_ANJ_0038_M002",
+        "SYN_ANJ_0059_M004"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "nokkaamo",
+      "observed_variant": "nokkamo",
+      "language": "MALAYALAM",
+      "english_meaning": "can (you) look?",
+      "source_conversation_id": "SYN_ANJ_0057",
+      "source_message_id": "SYN_ANJ_0057_M001",
+      "all_source_message_ids": [
+        "SYN_ANJ_0057_M001"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "nokki",
+      "observed_variant": "noki",
+      "language": "MALAYALAM",
+      "english_meaning": "(having) looked",
+      "source_conversation_id": "SYN_ANJ_0045",
+      "source_message_id": "SYN_ANJ_0045_M005",
+      "all_source_message_ids": [
+        "SYN_ANJ_0045_M005"
+      ],
+      "variation_type": "MISSING_GEMINATION",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "nokku",
+      "observed_variant": "nokkoo",
+      "language": "MALAYALAM",
+      "english_meaning": "look / check",
+      "source_conversation_id": "SYN_ANJ_0040",
+      "source_message_id": "SYN_ANJ_0040_M002",
+      "all_source_message_ids": [
+        "SYN_ANJ_0040_M002"
+      ],
+      "variation_type": "OTHER_PHONETIC_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "parayaam",
+      "observed_variant": "parayam",
+      "language": "MALAYALAM",
+      "english_meaning": "I'll tell",
+      "source_conversation_id": "SYN_ANJ_0056",
+      "source_message_id": "SYN_ANJ_0056_M006",
+      "all_source_message_ids": [
+        "SYN_ANJ_0056_M006"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "parayaamo",
+      "observed_variant": "parayamo",
+      "language": "MALAYALAM",
+      "english_meaning": "could (you) tell?",
+      "source_conversation_id": "SYN_ANJ_0042",
+      "source_message_id": "SYN_ANJ_0042_M002",
+      "all_source_message_ids": [
+        "SYN_ANJ_0042_M002",
+        "SYN_ANJ_0098_M002"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "parayu",
+      "observed_variant": "parayoo",
+      "language": "MALAYALAM",
+      "english_meaning": "tell (please)",
+      "source_conversation_id": "SYN_ANJ_0047",
+      "source_message_id": "SYN_ANJ_0047_M004",
+      "all_source_message_ids": [
+        "SYN_ANJ_0047_M004",
+        "SYN_ANJ_0100_M011"
+      ],
+      "variation_type": "OTHER_PHONETIC_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "pidikkaam",
+      "observed_variant": "pidikkam",
+      "language": "MALAYALAM",
+      "english_meaning": "can hold",
+      "source_conversation_id": "SYN_ANJ_0040",
+      "source_message_id": "SYN_ANJ_0040_M002",
+      "all_source_message_ids": [
+        "SYN_ANJ_0040_M002"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "pokaam",
+      "observed_variant": "pokam",
+      "language": "MALAYALAM",
+      "english_meaning": "let's go",
+      "source_conversation_id": "SYN_ANJ_0039",
+      "source_message_id": "SYN_ANJ_0039_M002",
+      "all_source_message_ids": [
+        "SYN_ANJ_0039_M002",
+        "SYN_ANJ_0050_M003"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "poli",
+      "observed_variant": "pwoli",
+      "language": "MALAYALAM",
+      "english_meaning": "awesome (slang)",
+      "source_conversation_id": "SYN_ANJ_0062",
+      "source_message_id": "SYN_ANJ_0062_M007",
+      "all_source_message_ids": [
+        "SYN_ANJ_0062_M007"
+      ],
+      "variation_type": "OTHER_PHONETIC_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "pookkalam",
+      "observed_variant": "pookalam",
+      "language": "MALAYALAM",
+      "english_meaning": "flower carpet",
+      "source_conversation_id": "SYN_ANJ_0048",
+      "source_message_id": "SYN_ANJ_0048_M001",
+      "all_source_message_ids": [
+        "SYN_ANJ_0048_M001"
+      ],
+      "variation_type": "MISSING_GEMINATION",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "pookkalathinte",
+      "observed_variant": "pookalathinte",
+      "language": "MALAYALAM",
+      "english_meaning": "of the flower carpet",
+      "source_conversation_id": "SYN_ANJ_0048",
+      "source_message_id": "SYN_ANJ_0048_M004",
+      "all_source_message_ids": [
+        "SYN_ANJ_0048_M004"
+      ],
+      "variation_type": "MISSING_GEMINATION",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "raathri",
+      "observed_variant": "rathri",
+      "language": "MALAYALAM",
+      "english_meaning": "night",
+      "source_conversation_id": "SYN_ANJ_0046",
+      "source_message_id": "SYN_ANJ_0046_M005",
+      "all_source_message_ids": [
+        "SYN_ANJ_0046_M005"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "randum",
+      "observed_variant": "Rendum",
+      "language": "MALAYALAM",
+      "english_meaning": "both",
+      "source_conversation_id": "SYN_ANJ_0055",
+      "source_message_id": "SYN_ANJ_0055_M002",
+      "all_source_message_ids": [
+        "SYN_ANJ_0055_M002"
+      ],
+      "variation_type": "OTHER_PHONETIC_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "sambaar",
+      "observed_variant": "sambar",
+      "language": "MALAYALAM",
+      "english_meaning": "sambar (non-English loan)",
+      "source_conversation_id": "SYN_ANJ_0047",
+      "source_message_id": "SYN_ANJ_0047_M005",
+      "all_source_message_ids": [
+        "SYN_ANJ_0047_M005",
+        "SYN_ANJ_0068_M001",
+        "SYN_ANJ_0068_M002"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "sambaarum",
+      "observed_variant": "sambarum",
+      "language": "MALAYALAM",
+      "english_meaning": "sambar, and",
+      "source_conversation_id": "SYN_ANJ_0036",
+      "source_message_id": "SYN_ANJ_0036_M001",
+      "all_source_message_ids": [
+        "SYN_ANJ_0036_M001"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "sathyamo",
+      "observed_variant": "sathyamooo",
+      "language": "MALAYALAM",
+      "english_meaning": "is it true?",
+      "source_conversation_id": "SYN_ANJ_0044",
+      "source_message_id": "SYN_ANJ_0044_M004",
+      "all_source_message_ids": [
+        "SYN_ANJ_0044_M004"
+      ],
+      "variation_type": "ELONGATION",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "sheri",
+      "observed_variant": "Shari",
+      "language": "MALAYALAM",
+      "english_meaning": "okay",
+      "source_conversation_id": "SYN_ANJ_0041",
+      "source_message_id": "SYN_ANJ_0041_M005",
+      "all_source_message_ids": [
+        "SYN_ANJ_0041_M005"
+      ],
+      "variation_type": "OTHER_PHONETIC_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "thanne",
+      "observed_variant": "thane",
+      "language": "MALAYALAM",
+      "english_meaning": "itself / right (emphasis)",
+      "source_conversation_id": "SYN_ANJ_0036",
+      "source_message_id": "SYN_ANJ_0036_M002",
+      "all_source_message_ids": [
+        "SYN_ANJ_0036_M002"
+      ],
+      "variation_type": "MISSING_GEMINATION",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "tharaan",
+      "observed_variant": "tharan",
+      "language": "MALAYALAM",
+      "english_meaning": "to give",
+      "source_conversation_id": "SYN_ANJ_0061",
+      "source_message_id": "SYN_ANJ_0061_M001",
+      "all_source_message_ids": [
+        "SYN_ANJ_0061_M001"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "undaakkaam",
+      "observed_variant": "undakkam",
+      "language": "MALAYALAM",
+      "english_meaning": "can make",
+      "source_conversation_id": "SYN_ANJ_0036",
+      "source_message_id": "SYN_ANJ_0036_M004",
+      "all_source_message_ids": [
+        "SYN_ANJ_0036_M004"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "undu",
+      "observed_variant": "und",
+      "language": "MALAYALAM",
+      "english_meaning": "there is / have",
+      "source_conversation_id": "SYN_ANJ_0036",
+      "source_message_id": "SYN_ANJ_0036_M004",
+      "all_source_message_ids": [
+        "SYN_ANJ_0036_M004",
+        "SYN_ANJ_0037_M003",
+        "SYN_ANJ_0037_M004",
+        "SYN_ANJ_0038_M004",
+        "SYN_ANJ_0039_M003",
+        "SYN_ANJ_0043_M003",
+        "SYN_ANJ_0045_M005",
+        "SYN_ANJ_0048_M003",
+        "SYN_ANJ_0054_M003",
+        "SYN_ANJ_0055_M001",
+        "SYN_ANJ_0060_M001",
+        "SYN_ANJ_0062_M002",
+        "SYN_ANJ_0062_M003",
+        "SYN_ANJ_0063_M001",
+        "SYN_ANJ_0063_M003",
+        "SYN_ANJ_0064_M001",
+        "SYN_ANJ_0066_M001",
+        "SYN_ANJ_0071_M002",
+        "SYN_ANJ_0073_M006",
+        "SYN_ANJ_0078_M002",
+        "SYN_ANJ_0083_M003",
+        "SYN_ANJ_0087_M004",
+        "SYN_ANJ_0088_M001",
+        "SYN_ANJ_0094_M001",
+        "SYN_ANJ_0094_M003"
+      ],
+      "variation_type": "FINAL_VOWEL_OMISSION",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "urangiyo",
+      "observed_variant": "urangiyoooo",
+      "language": "MALAYALAM",
+      "english_meaning": "did (you) sleep?",
+      "source_conversation_id": "SYN_ANJ_0099",
+      "source_message_id": "SYN_ANJ_0099_M001",
+      "all_source_message_ids": [
+        "SYN_ANJ_0099_M001"
+      ],
+      "variation_type": "ELONGATION",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "vannittundu",
+      "observed_variant": "vannittund",
+      "language": "MALAYALAM",
+      "english_meaning": "has come",
+      "source_conversation_id": "SYN_ANJ_0081",
+      "source_message_id": "SYN_ANJ_0081_M004",
+      "all_source_message_ids": [
+        "SYN_ANJ_0081_M004"
+      ],
+      "variation_type": "FINAL_VOWEL_OMISSION",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "varaam",
+      "observed_variant": "varam",
+      "language": "MALAYALAM",
+      "english_meaning": "I'll come",
+      "source_conversation_id": "SYN_ANJ_0036",
+      "source_message_id": "SYN_ANJ_0036_M006",
+      "all_source_message_ids": [
+        "SYN_ANJ_0036_M006"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "varaan",
+      "observed_variant": "varan",
+      "language": "MALAYALAM",
+      "english_meaning": "to come",
+      "source_conversation_id": "SYN_ANJ_0054",
+      "source_message_id": "SYN_ANJ_0054_M001",
+      "all_source_message_ids": [
+        "SYN_ANJ_0054_M001"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "vechittundu",
+      "observed_variant": "vechittund",
+      "language": "MALAYALAM",
+      "english_meaning": "have kept",
+      "source_conversation_id": "SYN_ANJ_0054",
+      "source_message_id": "SYN_ANJ_0054_M003",
+      "all_source_message_ids": [
+        "SYN_ANJ_0054_M003",
+        "SYN_ANJ_0059_M001"
+      ],
+      "variation_type": "FINAL_VOWEL_OMISSION",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "venda",
+      "observed_variant": "vendaa",
+      "language": "MALAYALAM",
+      "english_meaning": "not needed",
+      "source_conversation_id": "SYN_ANJ_0079",
+      "source_message_id": "SYN_ANJ_0079_M004",
+      "all_source_message_ids": [
+        "SYN_ANJ_0079_M004"
+      ],
+      "variation_type": "VOWEL_LENGTH_VARIANT",
+      "synthetic": true,
+      "observed_in": "synthetic_batch_3_only",
+      "review_status": "PENDING",
+      "notes": "Authored variant; plausibility not verified; no frequency claim.",
+      "source_batch": 3
+    }
+  ],
+  "script_romanizations": [
+    {
+      "canonical_form": "njan",
+      "observed_variant": "ഞാൻ",
+      "language": "MALAYALAM",
+      "english_meaning": "I",
+      "source_conversation_id": "SYN_ANJ_0007",
+      "source_message_id": "SYN_ANJ_0007_M005",
+      "synthetic": true,
+      "observed_in": "synthetic_pilot_batch_only",
+      "review_status": "PENDING",
+      "entry_note": "Roman canonical form of a Malayalam-script token (SYN_ANJ_0007_M005). This is a script-to-Roman mapping, not a Roman spelling variant.",
+      "source_batch": 1
+    },
+    {
+      "canonical_form": "sheri",
+      "observed_variant": "ശരി",
+      "language": "MALAYALAM",
+      "english_meaning": "okay",
+      "source_conversation_id": "SYN_ANJ_0007",
+      "source_message_id": "SYN_ANJ_0007_M005",
+      "synthetic": true,
+      "observed_in": "synthetic_pilot_batch_only",
+      "review_status": "PENDING",
+      "entry_note": "Roman canonical form of a Malayalam-script token (SYN_ANJ_0007_M005). This is a script-to-Roman mapping, not a Roman spelling variant.",
+      "source_batch": 1
+    },
+    {
+      "canonical_form": "ippo",
+      "observed_variant": "ഇപ്പോൾ",
+      "language": "MALAYALAM",
+      "english_meaning": "now/soon",
+      "source_conversation_id": "SYN_ANJ_0007",
+      "source_message_id": "SYN_ANJ_0007_M005",
+      "synthetic": true,
+      "observed_in": "synthetic_pilot_batch_only",
+      "review_status": "PENDING",
+      "entry_note": "Roman canonical form of a Malayalam-script token (SYN_ANJ_0007_M005). This is a script-to-Roman mapping, not a Roman spelling variant. Standard-orthography script vs colloquial Roman canonical: see audit N-03.",
+      "source_batch": 1
+    },
+    {
+      "canonical_form": "ethum",
+      "observed_variant": "എത്തും",
+      "language": "MALAYALAM",
+      "english_meaning": "will arrive",
+      "source_conversation_id": "SYN_ANJ_0007",
+      "source_message_id": "SYN_ANJ_0007_M005",
+      "synthetic": true,
+      "observed_in": "synthetic_pilot_batch_only",
+      "review_status": "PENDING",
+      "entry_note": "Roman canonical form of a Malayalam-script token (SYN_ANJ_0007_M005). This is a script-to-Roman mapping, not a Roman spelling variant.",
+      "source_batch": 1
+    }
+  ],
+  "abbreviations": [
+    {
+      "canonical_form": "pls",
+      "observed_variant": "pls",
+      "expansion": "please",
+      "language": "ENGLISH",
+      "english_meaning": "please",
+      "source_conversation_id": "SYN_ANJ_0003",
+      "source_message_id": "SYN_ANJ_0003_M006",
+      "all_source_message_ids": [
+        "SYN_ANJ_0003_M006",
+        "SYN_ANJ_0006_M006"
+      ],
+      "synthetic": true,
+      "observed_in": "synthetic_pilot_batch_only",
+      "review_status": "PENDING",
+      "script_rendering_in_pilot": "പ്ലീസ്",
+      "notes": "Abbreviations are preserved, not expanded, in normalized_manglish (spelling guidelines N11). 'canonical_form' equals the typed form; 'expansion' is documentation only.",
+      "source_batch": 1
+    },
+    {
+      "canonical_form": "thx",
+      "observed_variant": "thx",
+      "expansion": "thanks",
+      "language": "ENGLISH",
+      "english_meaning": "thanks",
+      "source_conversation_id": "SYN_ANJ_0006",
+      "source_message_id": "SYN_ANJ_0006_M006",
+      "all_source_message_ids": [
+        "SYN_ANJ_0006_M006"
+      ],
+      "synthetic": true,
+      "observed_in": "synthetic_pilot_batch_only",
+      "review_status": "PENDING",
+      "script_rendering_in_pilot": "",
+      "notes": "Abbreviations are preserved, not expanded, in normalized_manglish (spelling guidelines N11). 'canonical_form' equals the typed form; 'expansion' is documentation only.",
+      "source_batch": 1
+    },
+    {
+      "canonical_form": "tmrw",
+      "observed_variant": "tmrw",
+      "expansion": "tomorrow",
+      "language": "ENGLISH",
+      "english_meaning": "tomorrow",
+      "source_conversation_id": "SYN_ANJ_0008",
+      "source_message_id": "SYN_ANJ_0008_M005",
+      "all_source_message_ids": [
+        "SYN_ANJ_0008_M005"
+      ],
+      "synthetic": true,
+      "observed_in": "synthetic_pilot_batch_only",
+      "review_status": "PENDING",
+      "script_rendering_in_pilot": "ടുമോറോ",
+      "notes": "Abbreviations are preserved, not expanded, in normalized_manglish (spelling guidelines N11). 'canonical_form' equals the typed form; 'expansion' is documentation only.",
+      "source_batch": 1
+    },
+    {
+      "canonical_form": "min",
+      "observed_variant": "min",
+      "expansion": "minutes",
+      "language": "ENGLISH",
+      "english_meaning": "minutes",
+      "source_conversation_id": "SYN_ANJ_0001",
+      "source_message_id": "SYN_ANJ_0001_M004",
+      "all_source_message_ids": [
+        "SYN_ANJ_0001_M004",
+        "SYN_ANJ_0002_M007",
+        "SYN_ANJ_0003_M006"
+      ],
+      "synthetic": true,
+      "observed_in": "synthetic_pilot_batch_only",
+      "review_status": "PENDING",
+      "script_rendering_in_pilot": "മിനിറ്റ്",
+      "notes": "Abbreviations are preserved, not expanded, in normalized_manglish (spelling guidelines N11). 'canonical_form' equals the typed form; 'expansion' is documentation only.",
+      "source_batch": 1
+    },
+    {
+      "canonical_form": "ppt",
+      "observed_variant": "ppt",
+      "expansion": "presentation (PowerPoint)",
+      "language": "ENGLISH",
+      "english_meaning": "presentation (PowerPoint)",
+      "source_conversation_id": "SYN_ANJ_0008",
+      "source_message_id": "SYN_ANJ_0008_M001",
+      "all_source_message_ids": [
+        "SYN_ANJ_0008_M001"
+      ],
+      "synthetic": true,
+      "observed_in": "synthetic_pilot_batch_only",
+      "review_status": "PENDING",
+      "script_rendering_in_pilot": "പിപിടി",
+      "notes": "Abbreviations are preserved, not expanded, in normalized_manglish (spelling guidelines N11). 'canonical_form' equals the typed form; 'expansion' is documentation only. Expansion of 'ppt' is inferred from context.",
+      "source_batch": 1
+    },
+    {
+      "canonical_form": "congrats",
+      "observed_variant": "congrats",
+      "expansion": "congratulations",
+      "language": "ENGLISH",
+      "english_meaning": "congratulations",
+      "source_conversation_id": "SYN_ANJ_0009",
+      "source_message_id": "SYN_ANJ_0009_M005",
+      "all_source_message_ids": [
+        "SYN_ANJ_0009_M005"
+      ],
+      "synthetic": true,
+      "observed_in": "synthetic_pilot_batch_only",
+      "review_status": "PENDING",
+      "script_rendering_in_pilot": "കൺഗ്രാറ്റ്സ്",
+      "notes": "Abbreviations are preserved, not expanded, in normalized_manglish (spelling guidelines N11). 'canonical_form' equals the typed form; 'expansion' is documentation only.",
+      "source_batch": 1
+    },
+    {
+      "canonical_form": "ok",
+      "observed_variant": "ok",
+      "expansion": "okay",
+      "language": "ENGLISH",
+      "english_meaning": "okay",
+      "source_conversation_id": "SYN_ANJ_0001",
+      "source_message_id": "SYN_ANJ_0001_M004",
+      "all_source_message_ids": [
+        "SYN_ANJ_0001_M004",
+        "SYN_ANJ_0001_M006",
+        "SYN_ANJ_0002_M007",
+        "SYN_ANJ_0003_M007",
+        "SYN_ANJ_0005_M006",
+        "SYN_ANJ_0007_M006",
+        "SYN_ANJ_0007_M006",
+        "SYN_ANJ_0008_M003"
+      ],
+      "synthetic": true,
+      "observed_in": "synthetic_pilot_batch_only",
+      "review_status": "PENDING",
+      "script_rendering_in_pilot": "ഓക്കെ",
+      "notes": "Abbreviations are preserved, not expanded, in normalized_manglish (spelling guidelines N11). 'canonical_form' equals the typed form; 'expansion' is documentation only.",
+      "source_batch": 1
+    }
+  ],
+  "informal_slang": [
+    {
+      "canonical_form": "da",
+      "observed_variant": "da",
+      "language": "MALAYALAM",
+      "english_meaning": "address term (informal)",
+      "source_conversation_id": "SYN_ANJ_0001",
+      "source_message_id": "SYN_ANJ_0001_M001",
+      "all_source_message_ids": [
+        "SYN_ANJ_0001_M001",
+        "SYN_ANJ_0001_M006",
+        "SYN_ANJ_0002_M002",
+        "SYN_ANJ_0005_M007",
+        "SYN_ANJ_0009_M004",
+        "SYN_ANJ_0009_M007",
+        "SYN_ANJ_0010_M001"
+      ],
+      "synthetic": true,
+      "observed_in": "synthetic_pilot_batch_only",
+      "review_status": "PENDING",
+      "notes": "Address term. Similar particles may exist in other South Indian languages, so treat as weak language evidence (language guidelines §3).",
+      "source_batch": 1
+    },
+    {
+      "canonical_form": "eda",
+      "observed_variant": "eda",
+      "language": "MALAYALAM",
+      "english_meaning": "address term (informal)",
+      "source_conversation_id": "SYN_ANJ_0009",
+      "source_message_id": "SYN_ANJ_0009_M001",
+      "all_source_message_ids": [
+        "SYN_ANJ_0009_M001"
+      ],
+      "synthetic": true,
+      "observed_in": "synthetic_pilot_batch_only",
+      "review_status": "PENDING",
+      "notes": "Address term.",
+      "source_batch": 1
+    },
+    {
+      "canonical_form": "mone",
+      "observed_variant": "mone",
+      "language": "MALAYALAM",
+      "english_meaning": "affectionate / friendly address ('son', 'dude')",
+      "source_conversation_id": "SYN_ANJ_0004",
+      "source_message_id": "SYN_ANJ_0004_M001",
+      "all_source_message_ids": [
+        "SYN_ANJ_0004_M001",
+        "SYN_ANJ_0009_M001"
+      ],
+      "synthetic": true,
+      "observed_in": "synthetic_pilot_batch_only",
+      "review_status": "PENDING",
+      "notes": "Sense depends on speaker relationship (SYN_ANJ_0004 parent-child vs SYN_ANJ_0009 friends).",
+      "source_batch": 1
+    },
+    {
+      "canonical_form": "ketto",
+      "observed_variant": "ketto",
+      "language": "MALAYALAM",
+      "english_meaning": "tag particle ('okay?', 'you know')",
+      "source_conversation_id": "SYN_ANJ_0001",
+      "source_message_id": "SYN_ANJ_0001_M004",
+      "all_source_message_ids": [
+        "SYN_ANJ_0001_M004",
+        "SYN_ANJ_0009_M007"
+      ],
+      "synthetic": true,
+      "observed_in": "synthetic_pilot_batch_only",
+      "review_status": "PENDING",
+      "notes": "See UNC-15.",
+      "source_batch": 1
+    },
+    {
+      "canonical_form": "ayyo",
+      "observed_variant": "ayyo",
+      "language": "MALAYALAM",
+      "english_meaning": "interjection ('oh no', 'oh dear')",
+      "source_conversation_id": "SYN_ANJ_0002",
+      "source_message_id": "SYN_ANJ_0002_M003",
+      "all_source_message_ids": [
+        "SYN_ANJ_0002_M003",
+        "SYN_ANJ_0003_M002",
+        "SYN_ANJ_0004_M003",
+        "SYN_ANJ_0005_M003",
+        "SYN_ANJ_0009_M004"
+      ],
+      "synthetic": true,
+      "observed_in": "synthetic_pilot_batch_only",
+      "review_status": "PENDING",
+      "notes": "Meaning shifts with context (distress, mild surprise, sympathy). Pilot glosses varied in wording.",
+      "source_batch": 1
+    },
+    {
+      "canonical_form": "ha",
+      "observed_variant": "ha",
+      "language": "MALAYALAM",
+      "english_meaning": "interjection ('oh', 'ah') or laughter",
+      "source_conversation_id": "SYN_ANJ_0004",
+      "source_message_id": "SYN_ANJ_0004_M006",
+      "all_source_message_ids": [
+        "SYN_ANJ_0004_M006",
+        "SYN_ANJ_0006_M005",
+        "SYN_ANJ_0006_M005"
+      ],
+      "synthetic": true,
+      "observed_in": "synthetic_pilot_batch_only",
+      "review_status": "PENDING",
+      "notes": "See UNC-18.",
+      "source_batch": 1
+    },
+    {
+      "canonical_form": "mm",
+      "observed_variant": "mm",
+      "language": "OTHER",
+      "english_meaning": "filler ('hmm')",
+      "source_conversation_id": "SYN_ANJ_0010",
+      "source_message_id": "SYN_ANJ_0010_M006",
+      "all_source_message_ids": [
+        "SYN_ANJ_0010_M006"
+      ],
+      "synthetic": true,
+      "observed_in": "synthetic_pilot_batch_only",
+      "review_status": "PENDING",
+      "notes": "Non-lexical filler; tagged OTHER.",
+      "source_batch": 1
+    },
+    {
+      "canonical_form": "adipoli",
+      "observed_variant": "adipoli",
+      "language": "MALAYALAM",
+      "english_meaning": "slang: awesome / great",
+      "source_conversation_id": "SYN_ANJ_0004",
+      "source_message_id": "SYN_ANJ_0004_M006",
+      "all_source_message_ids": [
+        "SYN_ANJ_0004_M006"
+      ],
+      "synthetic": true,
+      "observed_in": "synthetic_pilot_batch_only",
+      "review_status": "PENDING",
+      "notes": "Slang sense unverified.",
+      "source_batch": 1
+    },
+    {
+      "canonical_form": "poli",
+      "observed_variant": "pwoli",
+      "language": "MALAYALAM",
+      "english_meaning": "slang: awesome / cool",
+      "source_conversation_id": "SYN_ANJ_0009",
+      "source_message_id": "SYN_ANJ_0009_M004",
+      "all_source_message_ids": [
+        "SYN_ANJ_0009_M004"
+      ],
+      "synthetic": true,
+      "observed_in": "synthetic_pilot_batch_only",
+      "review_status": "PENDING",
+      "notes": "Canonical 'poli' vs observed 'pwoli'. See UNC-11.",
+      "source_batch": 1
+    },
+    {
+      "canonical_form": "scene",
+      "observed_variant": "scene",
+      "language": "ENGLISH",
+      "english_meaning": "slang use of English 'scene': trouble / situation",
+      "source_conversation_id": "SYN_ANJ_0009",
+      "source_message_id": "SYN_ANJ_0009_M003",
+      "all_source_message_ids": [
+        "SYN_ANJ_0009_M003",
+        "SYN_ANJ_0009_M004"
+      ],
+      "synthetic": true,
+      "observed_in": "synthetic_pilot_batch_only",
+      "review_status": "PENDING",
+      "notes": "See UNC-10.",
+      "source_batch": 1
+    }
+  ],
+  "reclassified_original_entries": [
+    {
+      "original_normalized_token": "kettappol",
+      "original_variant": "kettappo",
+      "reason": "Listed as canonical 'kettappol' for variant 'kettappo'. This is a normalization inconsistency, not a spelling variation (audit N-02). Colloquial -o forms (ippo, appo, eppo) are kept elsewhere. Held out pending owner decision.",
+      "source_message_id": "SYN_ANJ_0004_M006",
+      "status": "PENDING_OWNER_DECISION",
+      "source_batch": 1
+    },
+    {
+      "original_normalized_token": "njan",
+      "original_variant": "ഞാൻ",
+      "moved_to": "script_romanizations",
+      "reason": "Variant is Malayalam script, not a Roman spelling.",
+      "source_batch": 1
+    },
+    {
+      "original_normalized_token": "sheri",
+      "original_variant": "ശരി",
+      "moved_to": "script_romanizations",
+      "reason": "Variant is Malayalam script, not a Roman spelling.",
+      "source_batch": 1
+    },
+    {
+      "original_normalized_token": "ippo",
+      "original_variant": "ഇപ്പോൾ",
+      "moved_to": "script_romanizations",
+      "reason": "Variant is Malayalam script, not a Roman spelling.",
+      "source_batch": 1
+    },
+    {
+      "original_normalized_token": "ethum",
+      "original_variant": "എത്തും",
+      "moved_to": "script_romanizations",
+      "reason": "Variant is Malayalam script, not a Roman spelling.",
+      "source_batch": 1
+    },
+    {
+      "original_normalized_token": "poli",
+      "original_variant": "pwoli",
+      "moved_to": "informal_slang",
+      "reason": "Slang respelling rather than a regular vowel/consonant variation.",
+      "source_batch": 1
+    },
+    {
+      "original_normalized_token": "ayyo",
+      "original_variant": "ayyoooo",
+      "moved_to": "spelling_variations",
+      "reason": "Kept, with variation_type ELONGATION.",
+      "source_batch": 1
+    }
+  ],
+  "case_normalizations": [
+    {
+      "canonical_form": "ayyo",
+      "observed_variant": "Ayyo",
+      "language": "MALAYALAM",
+      "source_message_ids": [
+        "SYN_ANJ_0032_M001"
+      ],
+      "note": "Capitalisation only; normalized to lowercase per convention N2.",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "enikku",
+      "observed_variant": "Enikku",
+      "language": "MALAYALAM",
+      "source_message_ids": [
+        "SYN_ANJ_0017_M002"
+      ],
+      "note": "Capitalisation only; normalized to lowercase per convention N2.",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "ente",
+      "observed_variant": "Ente",
+      "language": "MALAYALAM",
+      "source_message_ids": [
+        "SYN_ANJ_0027_M004"
+      ],
+      "note": "Capitalisation only; normalized to lowercase per convention N2.",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "ninakku",
+      "observed_variant": "Ninakku",
+      "language": "MALAYALAM",
+      "source_message_ids": [
+        "SYN_ANJ_0028_M008"
+      ],
+      "note": "Capitalisation only; normalized to lowercase per convention N2.",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "oru",
+      "observed_variant": "Oru",
+      "language": "MALAYALAM",
+      "source_message_ids": [
+        "SYN_ANJ_0017_M009"
+      ],
+      "note": "Capitalisation only; normalized to lowercase per convention N2.",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "pakshe",
+      "observed_variant": "Pakshe",
+      "language": "MALAYALAM",
+      "source_message_ids": [
+        "SYN_ANJ_0017_M004"
+      ],
+      "note": "Capitalisation only; normalized to lowercase per convention N2.",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "pinne",
+      "observed_variant": "Pinne",
+      "language": "MALAYALAM",
+      "source_message_ids": [
+        "SYN_ANJ_0017_M005"
+      ],
+      "note": "Capitalisation only; normalized to lowercase per convention N2.",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "ellaarum",
+      "observed_variant": "Ellaarum",
+      "language": "MALAYALAM",
+      "source_message_ids": [
+        "SYN_ANJ_0055_M001"
+      ],
+      "note": "Capitalisation only; normalized to lowercase.",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "kazhinja",
+      "observed_variant": "Kazhinja",
+      "language": "MALAYALAM",
+      "source_message_ids": [
+        "SYN_ANJ_0098_M003"
+      ],
+      "note": "Capitalisation only; normalized to lowercase.",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "nee",
+      "observed_variant": "Nee",
+      "language": "MALAYALAM",
+      "source_message_ids": [
+        "SYN_ANJ_0055_M004"
+      ],
+      "note": "Capitalisation only; normalized to lowercase.",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "njan",
+      "observed_variant": "Njan",
+      "language": "MALAYALAM",
+      "source_message_ids": [
+        "SYN_ANJ_0041_M001",
+        "SYN_ANJ_0057_M001",
+        "SYN_ANJ_0063_M001",
+        "SYN_ANJ_0079_M003"
+      ],
+      "note": "Capitalisation only; normalized to lowercase.",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "oru",
+      "observed_variant": "Oru",
+      "language": "MALAYALAM",
+      "source_message_ids": [
+        "SYN_ANJ_0055_M006",
+        "SYN_ANJ_0057_M004",
+        "SYN_ANJ_0063_M003"
+      ],
+      "note": "Capitalisation only; normalized to lowercase.",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 3
+    }
+  ],
+  "abbreviations_preserved": [
+    {
+      "canonical_form": "HR",
+      "observed_variant": "HR",
+      "language": "ENGLISH",
+      "expansion": "HR (human resources)",
+      "source_conversation_id": "SYN_ANJ_0028",
+      "source_message_id": "SYN_ANJ_0028_M002",
+      "all_source_message_ids": [
+        "SYN_ANJ_0028_M002"
+      ],
+      "synthetic": true,
+      "review_status": "PENDING",
+      "notes": "Abbreviation preserved in Latin characters in normalized_manglish, malayalam_token and malayalam_script (batch 2 convention 6).",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "MB",
+      "observed_variant": "MB",
+      "language": "ENGLISH",
+      "expansion": "megabytes",
+      "source_conversation_id": "SYN_ANJ_0011",
+      "source_message_id": "SYN_ANJ_0011_M005",
+      "all_source_message_ids": [
+        "SYN_ANJ_0011_M005"
+      ],
+      "synthetic": true,
+      "review_status": "PENDING",
+      "notes": "Abbreviation preserved in Latin characters in normalized_manglish, malayalam_token and malayalam_script (batch 2 convention 6).",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "UPI",
+      "observed_variant": "UPI",
+      "language": "ENGLISH",
+      "expansion": "UPI (digital payment system; kept as written)",
+      "source_conversation_id": "SYN_ANJ_0016",
+      "source_message_id": "SYN_ANJ_0016_M006",
+      "all_source_message_ids": [
+        "SYN_ANJ_0016_M006",
+        "SYN_ANJ_0016_M007"
+      ],
+      "synthetic": true,
+      "review_status": "PENDING",
+      "notes": "Abbreviation preserved in Latin characters in normalized_manglish, malayalam_token and malayalam_script (batch 2 convention 6).",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "WL",
+      "observed_variant": "WL",
+      "language": "ENGLISH",
+      "expansion": "waiting list",
+      "source_conversation_id": "SYN_ANJ_0015",
+      "source_message_id": "SYN_ANJ_0015_M002",
+      "all_source_message_ids": [
+        "SYN_ANJ_0015_M002"
+      ],
+      "synthetic": true,
+      "review_status": "PENDING",
+      "notes": "Abbreviation preserved in Latin characters in normalized_manglish, malayalam_token and malayalam_script (batch 2 convention 6).",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "pls",
+      "observed_variant": "pls",
+      "language": "ENGLISH",
+      "expansion": "please",
+      "source_conversation_id": "SYN_ANJ_0021",
+      "source_message_id": "SYN_ANJ_0021_M007",
+      "all_source_message_ids": [
+        "SYN_ANJ_0021_M007",
+        "SYN_ANJ_0024_M008",
+        "SYN_ANJ_0034_M008"
+      ],
+      "synthetic": true,
+      "review_status": "PENDING",
+      "notes": "Abbreviation preserved in Latin characters in normalized_manglish, malayalam_token and malayalam_script (batch 2 convention 6).",
+      "source_batch": 2
+    },
+    {
+      "canonical_form": "AC",
+      "observed_variant": "AC",
+      "language": "ENGLISH",
+      "expansion": "air conditioner",
+      "source_conversation_id": "SYN_ANJ_0082",
+      "source_message_id": "SYN_ANJ_0082_M002",
+      "all_source_message_ids": [
+        "SYN_ANJ_0082_M002",
+        "SYN_ANJ_0082_M003"
+      ],
+      "synthetic": true,
+      "review_status": "PENDING",
+      "notes": "Abbreviation preserved in Latin characters (decision 6).",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "BHK",
+      "observed_variant": "BHK",
+      "language": "ENGLISH",
+      "expansion": "bedroom-hall-kitchen (flat size)",
+      "source_conversation_id": "SYN_ANJ_0053",
+      "source_message_id": "SYN_ANJ_0053_M001",
+      "all_source_message_ids": [
+        "SYN_ANJ_0053_M001"
+      ],
+      "synthetic": true,
+      "review_status": "PENDING",
+      "notes": "Abbreviation preserved in Latin characters (decision 6).",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "congrats",
+      "observed_variant": "congrats",
+      "language": "ENGLISH",
+      "expansion": "congratulations",
+      "source_conversation_id": "SYN_ANJ_0089",
+      "source_message_id": "SYN_ANJ_0089_M001",
+      "all_source_message_ids": [
+        "SYN_ANJ_0089_M001"
+      ],
+      "synthetic": true,
+      "review_status": "PENDING",
+      "notes": "Abbreviation preserved in Latin characters (decision 6).",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "D3",
+      "observed_variant": "D3",
+      "language": "ENGLISH",
+      "expansion": "coach D3 (code)",
+      "source_conversation_id": "SYN_ANJ_0064",
+      "source_message_id": "SYN_ANJ_0064_M006",
+      "all_source_message_ids": [
+        "SYN_ANJ_0064_M006",
+        "SYN_ANJ_0064_M007"
+      ],
+      "synthetic": true,
+      "review_status": "PENDING",
+      "notes": "Abbreviation preserved in Latin characters (decision 6).",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "Dec",
+      "observed_variant": "Dec",
+      "language": "ENGLISH",
+      "expansion": "December",
+      "source_conversation_id": "SYN_ANJ_0049",
+      "source_message_id": "SYN_ANJ_0049_M004",
+      "all_source_message_ids": [
+        "SYN_ANJ_0049_M004",
+        "SYN_ANJ_0100_M001"
+      ],
+      "synthetic": true,
+      "review_status": "PENDING",
+      "notes": "Abbreviation preserved in Latin characters (decision 6).",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "HOD",
+      "observed_variant": "HOD",
+      "language": "ENGLISH",
+      "expansion": "head of department",
+      "source_conversation_id": "SYN_ANJ_0058",
+      "source_message_id": "SYN_ANJ_0058_M003",
+      "all_source_message_ids": [
+        "SYN_ANJ_0058_M003"
+      ],
+      "synthetic": true,
+      "review_status": "PENDING",
+      "notes": "Abbreviation preserved in Latin characters (decision 6).",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "HR",
+      "observed_variant": "HR",
+      "language": "ENGLISH",
+      "expansion": "HR (human resources)",
+      "source_conversation_id": "SYN_ANJ_0088",
+      "source_message_id": "SYN_ANJ_0088_M004",
+      "all_source_message_ids": [
+        "SYN_ANJ_0088_M004"
+      ],
+      "synthetic": true,
+      "review_status": "PENDING",
+      "notes": "Abbreviation preserved in Latin characters (decision 6).",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "ID",
+      "observed_variant": "ID",
+      "language": "ENGLISH",
+      "expansion": "identity (card)",
+      "source_conversation_id": "SYN_ANJ_0091",
+      "source_message_id": "SYN_ANJ_0091_M004",
+      "all_source_message_ids": [
+        "SYN_ANJ_0091_M004"
+      ],
+      "synthetic": true,
+      "review_status": "PENDING",
+      "notes": "Abbreviation preserved in Latin characters (decision 6).",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "IT",
+      "observed_variant": "IT",
+      "language": "ENGLISH",
+      "expansion": "IT (information technology)",
+      "source_conversation_id": "SYN_ANJ_0053",
+      "source_message_id": "SYN_ANJ_0053_M001",
+      "all_source_message_ids": [
+        "SYN_ANJ_0053_M001"
+      ],
+      "synthetic": true,
+      "review_status": "PENDING",
+      "notes": "Abbreviation preserved in Latin characters (decision 6).",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "kg",
+      "observed_variant": "kg",
+      "language": "ENGLISH",
+      "expansion": "kilograms",
+      "source_conversation_id": "SYN_ANJ_0038",
+      "source_message_id": "SYN_ANJ_0038_M003",
+      "all_source_message_ids": [
+        "SYN_ANJ_0038_M003",
+        "SYN_ANJ_0049_M001"
+      ],
+      "synthetic": true,
+      "review_status": "PENDING",
+      "notes": "Abbreviation preserved in Latin characters (decision 6).",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "km",
+      "observed_variant": "km",
+      "language": "ENGLISH",
+      "expansion": "kilometres",
+      "source_conversation_id": "SYN_ANJ_0037",
+      "source_message_id": "SYN_ANJ_0037_M003",
+      "all_source_message_ids": [
+        "SYN_ANJ_0037_M003"
+      ],
+      "synthetic": true,
+      "review_status": "PENDING",
+      "notes": "Abbreviation preserved in Latin characters (decision 6).",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "m",
+      "observed_variant": "m",
+      "language": "ENGLISH",
+      "expansion": "metres",
+      "source_conversation_id": "SYN_ANJ_0075",
+      "source_message_id": "SYN_ANJ_0075_M004",
+      "all_source_message_ids": [
+        "SYN_ANJ_0075_M004"
+      ],
+      "synthetic": true,
+      "review_status": "PENDING",
+      "notes": "Abbreviation preserved in Latin characters (decision 6).",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "mic",
+      "observed_variant": "mic",
+      "language": "ENGLISH",
+      "expansion": "microphone",
+      "source_conversation_id": "SYN_ANJ_0095",
+      "source_message_id": "SYN_ANJ_0095_M003",
+      "all_source_message_ids": [
+        "SYN_ANJ_0095_M003"
+      ],
+      "synthetic": true,
+      "review_status": "PENDING",
+      "notes": "Abbreviation preserved in Latin characters (decision 6).",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "min",
+      "observed_variant": "min",
+      "language": "ENGLISH",
+      "expansion": "minutes",
+      "source_conversation_id": "SYN_ANJ_0036",
+      "source_message_id": "SYN_ANJ_0036_M003",
+      "all_source_message_ids": [
+        "SYN_ANJ_0036_M003",
+        "SYN_ANJ_0051_M002"
+      ],
+      "synthetic": true,
+      "review_status": "PENDING",
+      "notes": "Abbreviation preserved in Latin characters (decision 6).",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "pdf",
+      "observed_variant": "pdf",
+      "language": "ENGLISH",
+      "expansion": "PDF",
+      "source_conversation_id": "SYN_ANJ_0078",
+      "source_message_id": "SYN_ANJ_0078_M004",
+      "all_source_message_ids": [
+        "SYN_ANJ_0078_M004"
+      ],
+      "synthetic": true,
+      "review_status": "PENDING",
+      "notes": "Abbreviation preserved in Latin characters (decision 6).",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "pic",
+      "observed_variant": "pic",
+      "language": "ENGLISH",
+      "expansion": "picture",
+      "source_conversation_id": "SYN_ANJ_0096",
+      "source_message_id": "SYN_ANJ_0096_M003",
+      "all_source_message_ids": [
+        "SYN_ANJ_0096_M003",
+        "SYN_ANJ_0096_M005"
+      ],
+      "synthetic": true,
+      "review_status": "PENDING",
+      "notes": "Abbreviation preserved in Latin characters (decision 6).",
+      "source_batch": 3
+    },
+    {
+      "canonical_form": "UTC",
+      "observed_variant": "UTC",
+      "language": "ENGLISH",
+      "expansion": "UTC (coordinated universal time)",
+      "source_conversation_id": "SYN_ANJ_0060",
+      "source_message_id": "SYN_ANJ_0060_M005",
+      "all_source_message_ids": [
+        "SYN_ANJ_0060_M005"
+      ],
+      "synthetic": true,
+      "review_status": "PENDING",
+      "notes": "Abbreviation preserved in Latin characters (decision 6).",
+      "source_batch": 3
+    }
+  ]
+}

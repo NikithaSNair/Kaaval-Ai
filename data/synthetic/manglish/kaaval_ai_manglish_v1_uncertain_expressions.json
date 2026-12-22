@@ -1,0 +1,1824 @@
+{
+  "metadata": {
+    "title": "Kaaval AI Manglish v1 — consolidated uncertain-expression entries (batches 1–3)",
+    "dataset_file": "kaaval_ai_manglish_v1.jsonl",
+    "all_entries_synthetic": true,
+    "all_entries_review_status": "PENDING",
+    "disclaimers": [
+      "possible_meanings are model-authored hypotheses for native-speaker review; none is verified.",
+      "Entries keep their original IDs (UNC-, UNC2-, UNC3-). Each entry is copied unchanged; the only added field is `source_batch`.",
+      "source_message_ids in batches 2–3 can be partial lists (see each source file's own disclaimer); they are not completed here."
+    ],
+    "integration_notes": [
+      "Batch 1 entries come from the `uncertain_expressions` section of manglish_spelling_variations_reviewed.json; they are the structured, reviewed form of the 14 entries in the raw pilot file uncertain_expressions.json, whose texts are preserved in `original_issue_text`.",
+      "Batch 1 entries carry two extra optional fields (`origin`, `original_issue_text`) that batches 2–3 do not have; all other fields are shared. The schemas are therefore compatible as a union.",
+      "Batch 3 notes for UNC3-20 and UNC3-23 are the post-review versions."
+    ],
+    "source_files": {
+      "batch_1": {
+        "file": "manglish_spelling_variations_reviewed.json (section uncertain_expressions)",
+        "sha256": "be446158109f6b0b12c4036833c2bbb11b1cf1a6d66176f57799852515fe50a9"
+      },
+      "batch_2": {
+        "file": "batch_2_uncertain_expressions.json",
+        "sha256": "63ebda9bec61cf574bcc20c7d509c5cc6926d518e0def3fbc694b25922264ae5"
+      },
+      "batch_3": {
+        "file": "manglish_batch3_uncertain_expressions.json",
+        "sha256": "fe30a38e102987d45829ef66415d1dbf96a255300f42d7437f7ea09820172259"
+      },
+      "not_merged_raw_pilot": [
+        {
+          "file": "uncertain_expressions.json",
+          "sha256": "d68615fcd9b16fa8c98d408270cb1bb4c275f153548fb350a95b81b5f17b11e6"
+        }
+      ]
+    },
+    "counts_recomputed": {
+      "total": 68,
+      "by_batch": {
+        "1": 19,
+        "2": 26,
+        "3": 23
+      }
+    },
+    "source_metadata_verbatim": {
+      "batch_1": "(the batch-1 file has no uncertain-expression metadata block; its counts are in manglish_spelling_variations_reviewed.json metadata)",
+      "batch_2": {
+        "batch": 2,
+        "all_entries_synthetic": true,
+        "all_entries_review_status": "PENDING",
+        "disclaimer": "possible_meanings are model-authored hypotheses for native-speaker review; none is verified.",
+        "count": 26
+      },
+      "batch_3": {
+        "batch": 3,
+        "all_entries_synthetic": true,
+        "all_entries_review_status": "PENDING",
+        "disclaimer": "possible_meanings are model-authored hypotheses for native-speaker review; none is verified. source_message_ids list up to the first 12 matches.",
+        "count": 23
+      }
+    }
+  },
+  "uncertain_expressions": [
+    {
+      "id": "UNC-01",
+      "expression": "choru",
+      "normalized_form": "choru",
+      "source_message_ids": [
+        "SYN_ANJ_0002_M001"
+      ],
+      "origin": "uncertain_expressions.json (pilot)",
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'meal' (in 'choru kayicho?' = have you eaten?)",
+      "possible_meanings": [
+        "cooked rice",
+        "a meal in general (as in asking whether someone has eaten)"
+      ],
+      "context_needed": "Whether the speaker is asking about eating in general or specifically about rice.",
+      "safe_to_normalize": "YES (spelling); PARTIAL (gloss)",
+      "normalization_note": "Spelling 'choru' is safe to keep. The gloss ('rice' vs 'meal') should follow a reviewer-approved convention.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "MEDIUM",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "original_issue_text": "'choru' literally 'rice' but used for a meal; gloss given as 'meal'.",
+      "source_batch": 1
+    },
+    {
+      "id": "UNC-02",
+      "expression": "enna",
+      "normalized_form": "enna",
+      "source_message_ids": [
+        "SYN_ANJ_0002_M003"
+      ],
+      "origin": "uncertain_expressions.json (pilot)",
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'then / in that case'",
+      "possible_meanings": [
+        "then / in that case",
+        "what (question word)",
+        "also resembles Tamil 'enna' (what), which matters for language identification"
+      ],
+      "context_needed": "The preceding message and the position in the sentence. In SYN_ANJ_0002_M003 it follows 'I skipped lunch', which supports 'then'.",
+      "safe_to_normalize": "PARTIAL",
+      "normalization_note": "Keep the Roman spelling 'enna'. Do not invent different Roman spellings to separate senses. Malayalam script and gloss depend on the sense chosen, so an unresolved case must be flagged.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "HIGH",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "original_issue_text": "'enna' is ambiguous (then / what); sense chosen from context.",
+      "source_batch": 1
+    },
+    {
+      "id": "UNC-03",
+      "expression": "chechi",
+      "normalized_form": "chechi",
+      "source_message_ids": [
+        "SYN_ANJ_0004_M005"
+      ],
+      "origin": "uncertain_expressions.json (pilot)",
+      "entry_type": "MISATTRIBUTED_NOT_LEXICAL_UNCERTAINTY",
+      "current_interpretation": "'elder sister'",
+      "possible_meanings": [
+        "elder sister",
+        "respectful or friendly address for an older woman who may not be kin"
+      ],
+      "context_needed": "Whether the person is actually a relative.",
+      "safe_to_normalize": "YES",
+      "normalization_note": "The original entry is attached to M001 but concerns M005, and its main content (fictional relationships) is not a lexical uncertainty. Kept as a low-priority gloss question.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "LOW",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "original_issue_text": "Real-world speaker relationships (mother/child) are fictional; 'chechi' kept as kinship term.",
+      "source_batch": 1
+    },
+    {
+      "id": "UNC-04",
+      "expression": "pinne?",
+      "normalized_form": "pinne?",
+      "source_message_ids": [
+        "SYN_ANJ_0005_M005"
+      ],
+      "origin": "uncertain_expressions.json (pilot)",
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'so what now?'",
+      "possible_meanings": [
+        "then (next, afterwards)",
+        "later",
+        "so what now? / what next? (with '?')",
+        "of course / yeah right (stand-alone reply, tone-dependent)"
+      ],
+      "context_needed": "The previous message, punctuation, and intonation. Here it follows 'I don't have the number', which supports 'so what now?'.",
+      "safe_to_normalize": "PARTIAL",
+      "normalization_note": "'pinne' is safe to keep as a spelling. The gloss cannot be fixed without context. Pair this with UNC-13 as a contrastive example of one word, different senses.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "HIGH",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "original_issue_text": "'pinne?' as 'so what now?' is context-dependent; 'pinne' has several senses (then / later / of course).",
+      "source_batch": 1
+    },
+    {
+      "id": "UNC-05",
+      "expression": "sherikkum",
+      "normalized_form": "sherikkum",
+      "source_message_ids": [
+        "SYN_ANJ_0006_M004"
+      ],
+      "origin": "uncertain_expressions.json (pilot)",
+      "entry_type": "LABEL_DECISION_AND_PLAUSIBILITY",
+      "current_interpretation": "'really' inside an English sentence labeled ENGLISH",
+      "possible_meanings": [
+        "really / truly / actually",
+        "'really?' when used as a question"
+      ],
+      "context_needed": "Whether a Malayalam–English bilingual would naturally place this adverb at the end of an English sentence.",
+      "safe_to_normalize": "YES (spelling)",
+      "normalization_note": "Spelling is safe. The open points are the ENGLISH-vs-MIXED label (language guidelines §4) and whether the usage is natural.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": true,
+      "review_priority": "MEDIUM",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "original_issue_text": "Single Malayalam token inside an English sentence; ENGLISH label should be confirmed.",
+      "source_batch": 1
+    },
+    {
+      "id": "UNC-06",
+      "expression": "nalla mazha",
+      "normalized_form": "nalla mazha",
+      "source_message_ids": [
+        "SYN_ANJ_0007_M001"
+      ],
+      "origin": "uncertain_expressions.json (pilot)",
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'heavy rain' ('nalla' as an intensifier)",
+      "possible_meanings": [
+        "good / pleasant rain",
+        "heavy or proper rain ('nalla' as intensifier)"
+      ],
+      "context_needed": "Speaker's attitude; later messages (SYN_ANJ_0007_M003 says the speaker got soaked, which supports 'heavy').",
+      "safe_to_normalize": "YES (spelling); PARTIAL (gloss)",
+      "normalization_note": "'heavy' is an interpretation. A literal gloss ('good rain') with a note is safer when context is thin.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "MEDIUM",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "original_issue_text": "'nalla mazha' read as 'heavy rain'; confirm 'nalla' intensifier sense.",
+      "source_batch": 1
+    },
+    {
+      "id": "UNC-07",
+      "expression": "ippo / ഇപ്പോൾ",
+      "normalized_form": "ippo",
+      "source_message_ids": [
+        "SYN_ANJ_0007_M005",
+        "SYN_ANJ_0004_M006"
+      ],
+      "origin": "uncertain_expressions.json (pilot)",
+      "entry_type": "CONVENTION_DECISION",
+      "current_interpretation": "script 'ഇപ്പോൾ' normalized to 'ippo'",
+      "possible_meanings": [
+        "now (standard script form ഇപ്പോൾ)",
+        "now (colloquial script form ഇപ്പൊ, possible)",
+        "Roman 'ippo' / 'ippol' both possible"
+      ],
+      "context_needed": "None (convention).",
+      "safe_to_normalize": "YES once the rule is fixed",
+      "normalization_note": "Decide whether script output is standard or colloquial orthography, and state that the script-to-Roman mapping is many-to-one (audit N-03).",
+      "native_speaker_review_required": true,
+      "owner_decision_required": true,
+      "review_priority": "MEDIUM",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "original_issue_text": "Malayalam-script message: back-normalized 'ippol' to 'ippo' for consistency with colloquial chat spelling.",
+      "source_batch": 1
+    },
+    {
+      "id": "UNC-08",
+      "expression": "cheythille",
+      "normalized_form": "cheythille",
+      "source_message_ids": [
+        "SYN_ANJ_0008_M003"
+      ],
+      "origin": "uncertain_expressions.json (pilot)",
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'Have you included…?'",
+      "possible_meanings": [
+        "didn't you do (it)? (negative question; may express an expectation or mild reproach)",
+        "have you done it? (neutral confirmation)",
+        "you did it, right? (tag-like)"
+      ],
+      "context_needed": "The speaker's expectation, relationship, and tone.",
+      "safe_to_normalize": "YES (spelling); PARTIAL (gloss)",
+      "normalization_note": "Spelling is safe. The gloss may lose the negative-question force, so keep a literal gloss and mark it.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "HIGH",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "original_issue_text": "'cheythille' tag-question sense (haven't you done / have you done) should be validated.",
+      "source_batch": 1
+    },
+    {
+      "id": "UNC-09",
+      "expression": "tmrw",
+      "normalized_form": "tmrw",
+      "source_message_ids": [
+        "SYN_ANJ_0008_M005"
+      ],
+      "origin": "uncertain_expressions.json (pilot)",
+      "entry_type": "CONVENTION_DECISION",
+      "current_interpretation": "abbreviation of 'tomorrow'; script ടുമോറോ",
+      "possible_meanings": [
+        "tomorrow (English abbreviation)"
+      ],
+      "context_needed": "None for meaning.",
+      "safe_to_normalize": "YES",
+      "normalization_note": "Keep 'tmrw' unchanged (N11). Do not normalize it to 'naale', which is a different word. Decide whether script output transliterates or keeps Latin.",
+      "native_speaker_review_required": false,
+      "owner_decision_required": true,
+      "review_priority": "LOW",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "original_issue_text": "'tmrw' abbreviation: Malayalam-script rendering 'ടുമോറോ' is a transliteration convention.",
+      "source_batch": 1
+    },
+    {
+      "id": "UNC-10",
+      "expression": "scene",
+      "normalized_form": "scene",
+      "source_message_ids": [
+        "SYN_ANJ_0009_M003",
+        "SYN_ANJ_0009_M004"
+      ],
+      "origin": "uncertain_expressions.json (pilot)",
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'trouble / drama'",
+      "possible_meanings": [
+        "problem or trouble",
+        "situation or state of affairs",
+        "(youth slang) something notable or a big deal"
+      ],
+      "context_needed": "Tone and the whole conversation. All three senses are unverified. Community-specific usage is not asserted.",
+      "safe_to_normalize": "PARTIAL",
+      "normalization_note": "Spelling is safe. The gloss must be reviewed. Keep the English-origin tag (ENGLISH) with a slang note.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "HIGH",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "original_issue_text": "'scene' as slang for trouble/drama; sense depends on speaker community.",
+      "source_batch": 1
+    },
+    {
+      "id": "UNC-11",
+      "expression": "pwoli / poli",
+      "normalized_form": "poli",
+      "source_message_ids": [
+        "SYN_ANJ_0009_M004"
+      ],
+      "origin": "uncertain_expressions.json (pilot)",
+      "entry_type": "AMBIGUOUS_MEANING_AND_SPELLING",
+      "current_interpretation": "'awesome / cool (slang)'",
+      "possible_meanings": [
+        "awesome, great (slang)",
+        "possibly related to a verb meaning to break open or demolish (literal sense; verify)"
+      ],
+      "context_needed": "Whether it is used as praise.",
+      "safe_to_normalize": "PARTIAL",
+      "normalization_note": "Variant set ('pwoli', 'poli', and others) is unverified. Keep as typed if the variant is not reviewed.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "MEDIUM",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "original_issue_text": "'pwoli'/'poli' slang spelling and meaning.",
+      "source_batch": 1
+    },
+    {
+      "id": "UNC-12",
+      "expression": "athe?",
+      "normalized_form": "athe?",
+      "source_message_ids": [
+        "SYN_ANJ_0009_M005"
+      ],
+      "origin": "uncertain_expressions.json (pilot)",
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'Really?'",
+      "possible_meanings": [
+        "is that so? / really? (with '?')",
+        "yes, that's so",
+        "same / that very (script അതേ)",
+        "attention-getter such as 'hey, listen' (clause-initial)"
+      ],
+      "context_needed": "Punctuation, the previous message (statement or question), and intonation.",
+      "safe_to_normalize": "PARTIAL",
+      "normalization_note": "Keep 'athe'. The script renders as അതെ or അതേ and the pilot is inconsistent (audit N-04). Contrast with SYN_ANJ_0003_M005 ('yes') and SYN_ANJ_0007_M002 ('same').",
+      "native_speaker_review_required": true,
+      "owner_decision_required": true,
+      "review_priority": "HIGH",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "original_issue_text": "'athe?' as 'really?' vs 'yes' depends on intonation/punctuation.",
+      "source_batch": 1
+    },
+    {
+      "id": "UNC-13",
+      "expression": "pinne",
+      "normalized_form": "pinne",
+      "source_message_ids": [
+        "SYN_ANJ_0010_M005"
+      ],
+      "origin": "uncertain_expressions.json (pilot)",
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'also / by the way'",
+      "possible_meanings": [
+        "then",
+        "also / by the way (topic-adding marker)",
+        "so what now? (with '?')"
+      ],
+      "context_needed": "Preceded by acceptance in the previous clause ('athu sheri'), which supports the discourse-marker reading.",
+      "safe_to_normalize": "PARTIAL",
+      "normalization_note": "Same word as UNC-04, different sense. Keep both as a contrastive pair.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "HIGH",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "original_issue_text": "'pinne' as discourse marker ('also/by the way') rather than 'then'.",
+      "source_batch": 1
+    },
+    {
+      "id": "UNC-14",
+      "expression": "kondu varaam",
+      "normalized_form": "kondu varaam",
+      "source_message_ids": [
+        "SYN_ANJ_0010_M007",
+        "SYN_ANJ_0010_M008"
+      ],
+      "origin": "uncertain_expressions.json (pilot)",
+      "entry_type": "TOKENIZATION_DECISION",
+      "current_interpretation": "two tokens: 'taking/with' + 'I'll come'",
+      "possible_meanings": [
+        "I'll bring (it)",
+        "literally 'taking, I'll come'"
+      ],
+      "context_needed": "The object being brought.",
+      "safe_to_normalize": "YES",
+      "normalization_note": "Spelling is safe. Decide whether to label the pair as one idiom unit or two tokens with the idiom stated in each gloss.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": true,
+      "review_priority": "LOW",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "original_issue_text": "'kondu varaam' idiom (bring) split into two tokens.",
+      "source_batch": 1
+    },
+    {
+      "id": "UNC-15",
+      "expression": "ketto",
+      "normalized_form": "ketto",
+      "source_message_ids": [
+        "SYN_ANJ_0001_M004",
+        "SYN_ANJ_0009_M007"
+      ],
+      "origin": "added_in_audit",
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'okay?' / 'you know' (tag particle)",
+      "possible_meanings": [
+        "tag particle seeking acknowledgment ('okay?', 'got it?')",
+        "softener or reminder ('you know', 'alright')",
+        "literal sense 'did you hear?'"
+      ],
+      "context_needed": "Clause-final position and tone. Not translatable word-for-word.",
+      "safe_to_normalize": "YES (spelling); gloss by function",
+      "normalization_note": "Gloss the function, not the words. The pilot used two wordings for the same token (audit N-06).",
+      "native_speaker_review_required": true,
+      "owner_decision_required": true,
+      "review_priority": "MEDIUM",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 1
+    },
+    {
+      "id": "UNC-16",
+      "expression": "oru + numeral",
+      "normalized_form": "oru",
+      "source_message_ids": [
+        "SYN_ANJ_0001_M004",
+        "SYN_ANJ_0008_M002"
+      ],
+      "origin": "added_in_audit",
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'about' (0001_M004); '2 more' with `oru` as 'a/about' (0008_M002)",
+      "possible_meanings": [
+        "approximator before a number ('around', 'roughly')",
+        "'a' (article reading, unlikely before a numeral; unverified)",
+        "'just (number)' / 'a couple of'"
+      ],
+      "context_needed": "Whether the quantity is approximate or exact.",
+      "safe_to_normalize": "YES (spelling); PARTIAL (gloss)",
+      "normalization_note": "Make the gloss of `oru` consistent. Also ask whether 'oru 2 slides' is natural usage at all.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "MEDIUM",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 1
+    },
+    {
+      "id": "UNC-17",
+      "expression": "enthaa",
+      "normalized_form": "enthaa",
+      "source_message_ids": [
+        "SYN_ANJ_0010_M002",
+        "SYN_ANJ_0009_M003"
+      ],
+      "origin": "added_in_audit",
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'What's up?' (0010_M002); 'what is it' (0009_M003 'enthaada')",
+      "possible_meanings": [
+        "what?",
+        "what's up? / what's the matter?",
+        "why? (asking for the reason)"
+      ],
+      "context_needed": "Tone and the previous message.",
+      "safe_to_normalize": "YES (spelling); PARTIAL (gloss)",
+      "normalization_note": "Spelling is safe; gloss depends on context.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "LOW",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 1
+    },
+    {
+      "id": "UNC-18",
+      "expression": "ha",
+      "normalized_form": "ha",
+      "source_message_ids": [
+        "SYN_ANJ_0004_M006",
+        "SYN_ANJ_0006_M005"
+      ],
+      "origin": "added_in_audit",
+      "entry_type": "CONVENTION_DECISION",
+      "current_interpretation": "'oh/ah' (ഹാ) vs laughter 'ha ha' (ഹ ഹ)",
+      "possible_meanings": [
+        "interjection of acknowledgment or surprise",
+        "laughter"
+      ],
+      "context_needed": "Whether it is repeated, and the surrounding emotion.",
+      "safe_to_normalize": "PARTIAL",
+      "normalization_note": "One normalized token covers two functions with different script renderings (audit N-05). Decide whether laughter gets its own convention.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": true,
+      "review_priority": "LOW",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 1
+    },
+    {
+      "id": "UNC-19",
+      "expression": "raitha / Amazon / Infopark (token language policy)",
+      "normalized_form": "raitha",
+      "source_message_ids": [
+        "SYN_ANJ_0002_M005",
+        "SYN_ANJ_0006_M001",
+        "SYN_ANJ_0009_M006"
+      ],
+      "origin": "added_in_audit",
+      "entry_type": "LABEL_POLICY",
+      "current_interpretation": "'raitha' tagged ENGLISH; 'Amazon', 'Infopark' tagged ENGLISH",
+      "possible_meanings": [
+        "'raitha' is a non-English loan, tagged ENGLISH in the pilot",
+        "brand and place names tagged ENGLISH instead of as named entities"
+      ],
+      "context_needed": "None (policy).",
+      "safe_to_normalize": "YES",
+      "normalization_note": "Apply the proposed policy: non-English loans established in Malayalam → MALAYALAM; brands and places → OTHER (language guidelines §6). The script spelling റൈത്ത also needs review.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": true,
+      "review_priority": "MEDIUM",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 1
+    },
+    {
+      "id": "UNC2-01",
+      "expression": "pinne",
+      "normalized_form": "pinne",
+      "source_message_ids": [
+        "SYN_ANJ_0011_M004",
+        "SYN_ANJ_0013_M008",
+        "SYN_ANJ_0014_M006",
+        "SYN_ANJ_0015_M006",
+        "SYN_ANJ_0017_M005",
+        "SYN_ANJ_0024_M005",
+        "SYN_ANJ_0025_M006",
+        "SYN_ANJ_0026_M007",
+        "SYN_ANJ_0028_M003",
+        "SYN_ANJ_0028_M006",
+        "SYN_ANJ_0029_M007",
+        "SYN_ANJ_0035_M007"
+      ],
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "varies: 'also', 'then / afterwards', 'later', 'one more thing', 'and then'",
+      "possible_meanings": [
+        "then / afterwards",
+        "later",
+        "also / and another thing (topic-adding marker)",
+        "one more thing (with 'oru kaaryam')",
+        "so what now? (with '?')"
+      ],
+      "context_needed": "The surrounding clauses: sequence ('then') vs added topic ('also'); punctuation.",
+      "safe_to_normalize": "PARTIAL",
+      "normalization_note": "Spelling 'pinne' is safe. The gloss differs by position and context and each use is annotated in `context`.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "HIGH",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 2
+    },
+    {
+      "id": "UNC2-02",
+      "expression": "pinne? (retort)",
+      "normalized_form": "pinne?",
+      "source_message_ids": [
+        "SYN_ANJ_0031_M006"
+      ],
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'So what?' (defensive retort)",
+      "possible_meanings": [
+        "so what? / what else?",
+        "so what now? (as in pilot SYN_ANJ_0005_M005)",
+        "of course / yeah right (tone-dependent)"
+      ],
+      "context_needed": "Previous message and intonation; punctuation.",
+      "safe_to_normalize": "PARTIAL",
+      "normalization_note": "Keep 'pinne?'. Gloss cannot be fixed without tone.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "HIGH",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 2
+    },
+    {
+      "id": "UNC2-03",
+      "expression": "pinne ... illaathe",
+      "normalized_form": "pinne ormayillaathe",
+      "source_message_ids": [
+        "SYN_ANJ_0019_M002"
+      ],
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'of course (I remember)'",
+      "possible_meanings": [
+        "of course / how could I not",
+        "literal: 'then, without remembering'"
+      ],
+      "context_needed": "Whole phrase and the question it answers.",
+      "safe_to_normalize": "PARTIAL",
+      "normalization_note": "Idiom read as a unit; spelling is safe.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "MEDIUM",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 2
+    },
+    {
+      "id": "UNC2-04",
+      "expression": "athe",
+      "normalized_form": "athe",
+      "source_message_ids": [
+        "SYN_ANJ_0022_M004",
+        "SYN_ANJ_0025_M003",
+        "SYN_ANJ_0031_M008"
+      ],
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'yes (agreeing)'",
+      "possible_meanings": [
+        "yes / that's so",
+        "same / that very",
+        "is that so? (with '?')",
+        "attention-getter such as 'hey, listen'"
+      ],
+      "context_needed": "Punctuation and whether it answers a question or a statement. Script spelling (അതെ / അതേ) also depends on sense.",
+      "safe_to_normalize": "PARTIAL",
+      "normalization_note": "Batch 2 writes അതെ for 'yes'. Pilot used both spellings inconsistently.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": true,
+      "review_priority": "HIGH",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 2
+    },
+    {
+      "id": "UNC2-05",
+      "expression": "enthaa",
+      "normalized_form": "enthaa",
+      "source_message_ids": [
+        "SYN_ANJ_0016_M001",
+        "SYN_ANJ_0027_M002",
+        "SYN_ANJ_0031_M003"
+      ],
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'what' (16.1), 'what's your (mood)' (27.2), 'why / what's the matter' (31.3)",
+      "possible_meanings": [
+        "what",
+        "what's up / what's the matter",
+        "why (asking the reason)"
+      ],
+      "context_needed": "Tone and previous message.",
+      "safe_to_normalize": "YES (spelling); PARTIAL (gloss)",
+      "normalization_note": "Spelling safe; gloss by context.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "MEDIUM",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 2
+    },
+    {
+      "id": "UNC2-06",
+      "expression": "pani",
+      "normalized_form": "pani",
+      "source_message_ids": [
+        "SYN_ANJ_0031_M004"
+      ],
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'work' (പണി)",
+      "possible_meanings": [
+        "work / task (പണി)",
+        "fever (പനി)"
+      ],
+      "context_needed": "Following messages: SYN_ANJ_0031_M005 reads as an excuse, supporting 'work'. Roman spelling alone cannot separate the two words.",
+      "safe_to_normalize": "NO (do not separate senses by spelling)",
+      "normalization_note": "Keep 'pani'. Script and gloss depend on context; flagged CONTEXT_AMBIGUOUS.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "HIGH",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 2
+    },
+    {
+      "id": "UNC2-07",
+      "expression": "chilappo",
+      "normalized_form": "chilappo",
+      "source_message_ids": [
+        "SYN_ANJ_0015_M003"
+      ],
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'sometimes'",
+      "possible_meanings": [
+        "sometimes",
+        "maybe / perhaps"
+      ],
+      "context_needed": "Whether a habitual or a possibility reading fits.",
+      "safe_to_normalize": "PARTIAL",
+      "normalization_note": "Spelling safe; gloss 'sometimes' chosen for this context.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "MEDIUM",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 2
+    },
+    {
+      "id": "UNC2-08",
+      "expression": "-aalo (suggestion)",
+      "normalized_form": "vechaalo / poyaalo",
+      "source_message_ids": [
+        "SYN_ANJ_0015_M004",
+        "SYN_ANJ_0024_M001"
+      ],
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'how about ...?'",
+      "possible_meanings": [
+        "suggestion: how about doing X",
+        "conditional: if (one) does X (without the 'o')"
+      ],
+      "context_needed": "Sentence-final -o and whether the speaker proposes or asks.",
+      "safe_to_normalize": "YES (spelling); PARTIAL (gloss)",
+      "normalization_note": "",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "MEDIUM",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 2
+    },
+    {
+      "id": "UNC2-09",
+      "expression": "-llo / -allo particle",
+      "normalized_form": "illallo / aayallo / undallo",
+      "source_message_ids": [
+        "SYN_ANJ_0014_M003",
+        "SYN_ANJ_0023_M001",
+        "SYN_ANJ_0025_M007"
+      ],
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'you know / isn't it' (reminder particle)",
+      "possible_meanings": [
+        "reminder: 'you know'",
+        "mild surprise or reproach"
+      ],
+      "context_needed": "Tone; whether the speaker expects agreement or protests.",
+      "safe_to_normalize": "YES (spelling); PARTIAL (gloss)",
+      "normalization_note": "Glossed as 'you know'.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "MEDIUM",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 2
+    },
+    {
+      "id": "UNC2-10",
+      "expression": "oru + numeral",
+      "normalized_form": "oru",
+      "source_message_ids": [
+        "SYN_ANJ_0023_M001",
+        "SYN_ANJ_0028_M005"
+      ],
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'about (20 minutes)', 'about (2 minutes)'",
+      "possible_meanings": [
+        "approximator before a number ('about', 'roughly')",
+        "'a' (article reading, unlikely before a numeral)",
+        "'just / a couple of'"
+      ],
+      "context_needed": "Whether the quantity is approximate.",
+      "safe_to_normalize": "YES (spelling); PARTIAL (gloss)",
+      "normalization_note": "Same issue as pilot UNC-16.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "MEDIUM",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 2
+    },
+    {
+      "id": "UNC2-11",
+      "expression": "nalla (intensifier)",
+      "normalized_form": "nalla",
+      "source_message_ids": [
+        "SYN_ANJ_0023_M001",
+        "SYN_ANJ_0024_M003",
+        "SYN_ANJ_0025_M001",
+        "SYN_ANJ_0025_M005"
+      ],
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'quite / properly' (intensifier) or 'good'",
+      "possible_meanings": [
+        "good",
+        "quite / proper / a lot (intensifier)"
+      ],
+      "context_needed": "The noun and speaker attitude: 'nalla thirakku' = quite crowded; 'nalla bhangi' = good-looking.",
+      "safe_to_normalize": "YES (spelling); PARTIAL (gloss)",
+      "normalization_note": "Gloss chosen by context in each message.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "MEDIUM",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 2
+    },
+    {
+      "id": "UNC2-12",
+      "expression": "poda",
+      "normalized_form": "poda",
+      "source_message_ids": [
+        "SYN_ANJ_0022_M003"
+      ],
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'get lost' (playful)",
+      "possible_meanings": [
+        "playful dismissal between friends",
+        "literal rude dismissal",
+        "affectionate teasing"
+      ],
+      "context_needed": "Relationship, tone, emoji (😂).",
+      "safe_to_normalize": "YES (spelling)",
+      "normalization_note": "Glossed with '(playful)'. Tone cannot be confirmed from text.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "HIGH",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 2
+    },
+    {
+      "id": "UNC2-13",
+      "expression": "nokkikko / nokkikkolaam",
+      "normalized_form": "nokkikko / nokkikkolaam",
+      "source_message_ids": [
+        "SYN_ANJ_0022_M006",
+        "SYN_ANJ_0026_M006",
+        "SYN_ANJ_0017_M006"
+      ],
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'just watch / you'll see'; 'I'll see to it'",
+      "possible_meanings": [
+        "I'll take care of it",
+        "just watch / you'll see",
+        "look after it yourself"
+      ],
+      "context_needed": "Speaker and sentence person (1st vs 2nd).",
+      "safe_to_normalize": "YES (spelling); PARTIAL (gloss)",
+      "normalization_note": "",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "MEDIUM",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 2
+    },
+    {
+      "id": "UNC2-14",
+      "expression": "tension adikkanda",
+      "normalized_form": "tension adikkanda",
+      "source_message_ids": [
+        "SYN_ANJ_0012_M007"
+      ],
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'don't stress'",
+      "possible_meanings": [
+        "don't get stressed (idiom)",
+        "literal: 'don't hit tension'"
+      ],
+      "context_needed": "Idiom only; no other reading expected.",
+      "safe_to_normalize": "YES",
+      "normalization_note": "Idiom kept as phrase.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "MEDIUM",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 2
+    },
+    {
+      "id": "UNC2-15",
+      "expression": "thalayil aanu",
+      "normalized_form": "thalayil aanu",
+      "source_message_ids": [
+        "SYN_ANJ_0035_M014"
+      ],
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'that's your problem'",
+      "possible_meanings": [
+        "that's on you / your responsibility",
+        "literal: 'it is on the head'"
+      ],
+      "context_needed": "Tone and what 'athu' refers to.",
+      "safe_to_normalize": "YES (spelling)",
+      "normalization_note": "",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "MEDIUM",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 2
+    },
+    {
+      "id": "UNC2-16",
+      "expression": "okke",
+      "normalized_form": "okke",
+      "source_message_ids": [
+        "SYN_ANJ_0027_M005"
+      ],
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'and all / and such'",
+      "possible_meanings": [
+        "'and all, etc.' (softening plural marker)",
+        "'everything'"
+      ],
+      "context_needed": "Phrase position.",
+      "safe_to_normalize": "YES (spelling)",
+      "normalization_note": "",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "LOW",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 2
+    },
+    {
+      "id": "UNC2-17",
+      "expression": "ethra neram",
+      "normalized_form": "ethra neram",
+      "source_message_ids": [
+        "SYN_ANJ_0011_M003",
+        "SYN_ANJ_0021_M001"
+      ],
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'for ages' / 'a long time'",
+      "possible_meanings": [
+        "how long (question)",
+        "for a long time (exclamatory, idiomatic)"
+      ],
+      "context_needed": "Whether it is a question or an exclamation.",
+      "safe_to_normalize": "YES (spelling); PARTIAL (gloss)",
+      "normalization_note": "",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "MEDIUM",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 2
+    },
+    {
+      "id": "UNC2-18",
+      "expression": "thaazhe varumo",
+      "normalized_form": "thaazhe varumo",
+      "source_message_ids": [
+        "SYN_ANJ_0016_M003"
+      ],
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'will it come lower?' (bargaining)",
+      "possible_meanings": [
+        "will the price come down",
+        "literal: will it come below"
+      ],
+      "context_needed": "Bargaining context.",
+      "safe_to_normalize": "YES",
+      "normalization_note": "",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "LOW",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 2
+    },
+    {
+      "id": "UNC2-19",
+      "expression": "ayyo",
+      "normalized_form": "ayyo",
+      "source_message_ids": [
+        "SYN_ANJ_0025_M005",
+        "SYN_ANJ_0033_M002"
+      ],
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "pleasant surprise (25.5, 33.2); distress elsewhere",
+      "possible_meanings": [
+        "oh no (distress)",
+        "wow (pleasant surprise)",
+        "sympathy"
+      ],
+      "context_needed": "Emotion of the conversation and emoji.",
+      "safe_to_normalize": "YES (spelling)",
+      "normalization_note": "Same normalized token, different sense; recorded in `context`.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "MEDIUM",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 2
+    },
+    {
+      "id": "UNC2-20",
+      "expression": "ennal / ennaal",
+      "normalized_form": "ennal / ennaal",
+      "source_message_ids": [
+        "SYN_ANJ_0016_M005",
+        "SYN_ANJ_0031_M009"
+      ],
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'then / in that case'",
+      "possible_meanings": [
+        "then / in that case",
+        "if so"
+      ],
+      "context_needed": "Whether concluding or conditional.",
+      "safe_to_normalize": "YES (spelling); PARTIAL (gloss)",
+      "normalization_note": "Originals use 'ennal' (16.5) and 'ennaal' (31.9); both normalize to 'ennaal'. Pilot 'enna' (UNC-02) is a different spelling and sense to review separately.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "MEDIUM",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 2
+    },
+    {
+      "id": "UNC2-21",
+      "expression": "avare",
+      "normalized_form": "avare",
+      "source_message_ids": [
+        "SYN_ANJ_0026_M008"
+      ],
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'him' (respectful plural)",
+      "possible_meanings": [
+        "them",
+        "him / her (respectful plural for one person)"
+      ],
+      "context_needed": "Referent and honorific use.",
+      "safe_to_normalize": "YES",
+      "normalization_note": "Gloss relies on `context`.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "MEDIUM",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 2
+    },
+    {
+      "id": "UNC2-22",
+      "expression": "chechi (kinship term)",
+      "normalized_form": "chechi",
+      "source_message_ids": [
+        "SYN_ANJ_0026_M001"
+      ],
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'elder sister'",
+      "possible_meanings": [
+        "elder sister",
+        "older female cousin",
+        "respectful address for an older woman"
+      ],
+      "context_needed": "Relationship.",
+      "safe_to_normalize": "YES",
+      "normalization_note": "",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "LOW",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 2
+    },
+    {
+      "id": "UNC2-23",
+      "expression": "kondu",
+      "normalized_form": "kondu",
+      "source_message_ids": [
+        "SYN_ANJ_0014_M005",
+        "SYN_ANJ_0030_M003",
+        "SYN_ANJ_0034_M004"
+      ],
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'within' (14.5) vs 'having taken / bring' (other uses)",
+      "possible_meanings": [
+        "കൊണ്ട് 'with / by / within'",
+        "കൊണ്ടു 'having taken' (as in 'kondu varaam')"
+      ],
+      "context_needed": "Verb phrase vs postposition.",
+      "safe_to_normalize": "NO (homograph in Roman)",
+      "normalization_note": "Roman 'kondu' stands for two different words; script rendering depends on sense.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "MEDIUM",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 2
+    },
+    {
+      "id": "UNC2-24",
+      "expression": "single Malayalam item in English sentence",
+      "normalized_form": "da / sheri / ayyo / adipoli / payasam / chaaya",
+      "source_message_ids": [
+        "SYN_ANJ_0028_M007",
+        "SYN_ANJ_0031_M010",
+        "SYN_ANJ_0032_M001",
+        "SYN_ANJ_0035_M015"
+      ],
+      "entry_type": "LABEL_DECISION",
+      "current_interpretation": "labeled ENGLISH under the single-item rule",
+      "possible_meanings": [
+        "ENGLISH (isolated Malayalam item)",
+        "MIXED if the Malayalam item counts as a clause"
+      ],
+      "context_needed": "Language guidelines §4.",
+      "safe_to_normalize": "YES",
+      "normalization_note": "Label decisions borderline for 'sheri sheri' (35.15) and '... da' (28.7, 31.10).",
+      "native_speaker_review_required": true,
+      "owner_decision_required": true,
+      "review_priority": "MEDIUM",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 2
+    },
+    {
+      "id": "UNC2-25",
+      "expression": "English clauses kept in Latin in malayalam_script",
+      "normalized_form": "(MIXED messages)",
+      "source_message_ids": [
+        "SYN_ANJ_0017_M001",
+        "SYN_ANJ_0024_M004",
+        "SYN_ANJ_0032_M007",
+        "SYN_ANJ_0028_M006"
+      ],
+      "entry_type": "CONVENTION_DECISION",
+      "current_interpretation": "English clauses and abbreviations left in Latin inside malayalam_script",
+      "possible_meanings": [
+        "keep Latin",
+        "transliterate into Malayalam script"
+      ],
+      "context_needed": "None (convention).",
+      "safe_to_normalize": "YES",
+      "normalization_note": "New in batch 2. Single English loanwords in a Malayalam frame are transliterated; English clauses and abbreviations stay Latin.",
+      "native_speaker_review_required": false,
+      "owner_decision_required": true,
+      "review_priority": "HIGH",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 2
+    },
+    {
+      "id": "UNC2-26",
+      "expression": "non-English loans and named entities (token language)",
+      "normalized_form": "churidar / dupatta / samosa / payasam / mehendi; Rahul / Meera / Anu / Kozhikode / Munnar / Wayanad",
+      "source_message_ids": [
+        "SYN_ANJ_0025_M001",
+        "SYN_ANJ_0025_M006",
+        "SYN_ANJ_0035_M013",
+        "SYN_ANJ_0030_M001",
+        "SYN_ANJ_0013_M005"
+      ],
+      "entry_type": "LABEL_POLICY",
+      "current_interpretation": "loans tagged MALAYALAM; names and places tagged OTHER",
+      "possible_meanings": [
+        "established non-English loan (tag MALAYALAM)",
+        "named entity (tag OTHER)"
+      ],
+      "context_needed": "None (policy).",
+      "safe_to_normalize": "YES",
+      "normalization_note": "Applies the language-guideline §6 policy; native review of the script spellings is still needed.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": true,
+      "review_priority": "MEDIUM",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 2
+    },
+    {
+      "id": "UNC3-01",
+      "expression": "pinne",
+      "normalized_form": "pinne",
+      "source_message_ids": [
+        "SYN_ANJ_0038_M003",
+        "SYN_ANJ_0044_M005",
+        "SYN_ANJ_0047_M005",
+        "SYN_ANJ_0053_M003",
+        "SYN_ANJ_0067_M004",
+        "SYN_ANJ_0068_M005",
+        "SYN_ANJ_0073_M005",
+        "SYN_ANJ_0076_M004",
+        "SYN_ANJ_0082_M004",
+        "SYN_ANJ_0083_M003",
+        "SYN_ANJ_0092_M004",
+        "SYN_ANJ_0093_M002"
+      ],
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "varies: 'also', 'then / afterwards', 'later', 'and then', 'but'",
+      "possible_meanings": [
+        "then / afterwards",
+        "later",
+        "also / and another thing (topic-adding marker)",
+        "but / and yet (contrastive, e.g. bill must be paid now)",
+        "so what now? (with '?')"
+      ],
+      "context_needed": "Sentence position, punctuation and the previous clause; the sense is recorded in `context` where a message needed it.",
+      "safe_to_normalize": "PARTIAL",
+      "normalization_note": "Spelling 'pinne' is safe; gloss depends on context in each message.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "HIGH",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 3
+    },
+    {
+      "id": "UNC3-02",
+      "expression": "athe",
+      "normalized_form": "athe",
+      "source_message_ids": [
+        "SYN_ANJ_0040_M004",
+        "SYN_ANJ_0066_M004",
+        "SYN_ANJ_0076_M002",
+        "SYN_ANJ_0088_M003",
+        "SYN_ANJ_0095_M007",
+        "SYN_ANJ_0099_M005"
+      ],
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'yes', 'that's so', 'same'",
+      "possible_meanings": [
+        "yes / that's so",
+        "same / that very (script അതേ)",
+        "is that so? (with '?')",
+        "attention-getter 'hey, listen' (clause-initial)"
+      ],
+      "context_needed": "Punctuation and whether it answers a question or a statement. Batch 3 writes അതെ in script.",
+      "safe_to_normalize": "PARTIAL",
+      "normalization_note": "Pilot used അതെ/അതേ inconsistently; batch 3 uses അതെ throughout, including for 'same' (99.5), which may need അതേ.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": true,
+      "review_priority": "HIGH",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 3
+    },
+    {
+      "id": "UNC3-03",
+      "expression": "enthaa / entha",
+      "normalized_form": "enthaa",
+      "source_message_ids": [
+        "SYN_ANJ_0044_M002",
+        "SYN_ANJ_0050_M002",
+        "SYN_ANJ_0051_M002",
+        "SYN_ANJ_0059_M002",
+        "SYN_ANJ_0068_M001",
+        "SYN_ANJ_0070_M001",
+        "SYN_ANJ_0073_M001",
+        "SYN_ANJ_0075_M001",
+        "SYN_ANJ_0075_M006",
+        "SYN_ANJ_0084_M003",
+        "SYN_ANJ_0085_M001",
+        "SYN_ANJ_0096_M002"
+      ],
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'what', 'why', 'what's up'",
+      "possible_meanings": [
+        "what",
+        "what's up / what's the matter",
+        "why (asking the reason)"
+      ],
+      "context_needed": "Tone and the previous message.",
+      "safe_to_normalize": "YES (spelling); PARTIAL (gloss)",
+      "normalization_note": "Both spellings normalize to 'enthaa'.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "MEDIUM",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 3
+    },
+    {
+      "id": "UNC3-04",
+      "expression": "ayyo (sense varies)",
+      "normalized_form": "ayyo",
+      "source_message_ids": [
+        "SYN_ANJ_0044_M004",
+        "SYN_ANJ_0060_M005"
+      ],
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "distress (default); joy / realisation / amazement where context says so",
+      "possible_meanings": [
+        "oh no (distress)",
+        "wow (pleasant surprise)",
+        "realisation ('oh, that's it!')",
+        "sympathy"
+      ],
+      "context_needed": "Emotion of the conversation and emoji; each non-default use has a note in `context`.",
+      "safe_to_normalize": "YES (spelling)",
+      "normalization_note": "Same normalized token, different senses.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "MEDIUM",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 3
+    },
+    {
+      "id": "UNC3-05",
+      "expression": "chilappo",
+      "normalized_form": "chilappo",
+      "source_message_ids": [
+        "SYN_ANJ_0045_M004"
+      ],
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'maybe' (conv 45)",
+      "possible_meanings": [
+        "maybe / perhaps",
+        "sometimes"
+      ],
+      "context_needed": "Whether the clause expresses a possibility or a habit.",
+      "safe_to_normalize": "PARTIAL",
+      "normalization_note": "Batch 2 glossed 'sometimes' for a different message.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "MEDIUM",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 3
+    },
+    {
+      "id": "UNC3-06",
+      "expression": "ennaal / ennal",
+      "normalized_form": "ennaal",
+      "source_message_ids": [
+        "SYN_ANJ_0061_M005",
+        "SYN_ANJ_0099_M007"
+      ],
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'then / in that case'",
+      "possible_meanings": [
+        "then / in that case",
+        "if so"
+      ],
+      "context_needed": "Whether concluding or conditional.",
+      "safe_to_normalize": "YES (spelling); PARTIAL (gloss)",
+      "normalization_note": "Normalizes to 'ennaal'.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "MEDIUM",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 3
+    },
+    {
+      "id": "UNC3-07",
+      "expression": "poda",
+      "normalized_form": "poda",
+      "source_message_ids": [
+        "SYN_ANJ_0096_M004"
+      ],
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'get lost' (playful)",
+      "possible_meanings": [
+        "playful dismissal between friends",
+        "literal rude dismissal",
+        "affectionate teasing"
+      ],
+      "context_needed": "Relationship, tone, emoji.",
+      "safe_to_normalize": "YES (spelling)",
+      "normalization_note": "Glossed with '(playful)'; tone cannot be confirmed from text.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "HIGH",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 3
+    },
+    {
+      "id": "UNC3-08",
+      "expression": "-aalo (suggestion)",
+      "normalized_form": "poyaalo",
+      "source_message_ids": [
+        "SYN_ANJ_0038_M001",
+        "SYN_ANJ_0077_M001"
+      ],
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'how about going?'",
+      "possible_meanings": [
+        "suggestion: how about doing X",
+        "conditional without the final -o"
+      ],
+      "context_needed": "Sentence-final -o and whether the speaker proposes or asks.",
+      "safe_to_normalize": "YES (spelling); PARTIAL (gloss)",
+      "normalization_note": "",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "MEDIUM",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 3
+    },
+    {
+      "id": "UNC3-09",
+      "expression": "-llo particle",
+      "normalized_form": "vechillallo / aayallo",
+      "source_message_ids": [
+        "SYN_ANJ_0082_M003"
+      ],
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'you know / isn't it'",
+      "possible_meanings": [
+        "reminder: 'you know'",
+        "mild surprise or reproach"
+      ],
+      "context_needed": "Tone.",
+      "safe_to_normalize": "YES (spelling); PARTIAL (gloss)",
+      "normalization_note": "",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "MEDIUM",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 3
+    },
+    {
+      "id": "UNC3-10",
+      "expression": "oru + numeral",
+      "normalized_form": "oru",
+      "source_message_ids": [
+        "SYN_ANJ_0036_M003",
+        "SYN_ANJ_0037_M003",
+        "SYN_ANJ_0048_M002",
+        "SYN_ANJ_0049_M004",
+        "SYN_ANJ_0062_M003",
+        "SYN_ANJ_0074_M002",
+        "SYN_ANJ_0077_M002",
+        "SYN_ANJ_0081_M004",
+        "SYN_ANJ_0087_M003",
+        "SYN_ANJ_0093_M004"
+      ],
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'about / roughly'",
+      "possible_meanings": [
+        "approximator before a number ('about')",
+        "'a' (article reading, unlikely before a numeral)",
+        "'just / a couple of'"
+      ],
+      "context_needed": "Whether the quantity is approximate.",
+      "safe_to_normalize": "YES (spelling); PARTIAL (gloss)",
+      "normalization_note": "Same issue as batch 1 UNC-16 and batch 2 UNC2-10.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "MEDIUM",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 3
+    },
+    {
+      "id": "UNC3-11",
+      "expression": "nokkikko / nokkikkolum",
+      "normalized_form": "nokkikko",
+      "source_message_ids": [
+        "SYN_ANJ_0073_M002"
+      ],
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'just watch', 'will take care of it'",
+      "possible_meanings": [
+        "I'll take care of it",
+        "just watch / you'll see",
+        "look after it yourself"
+      ],
+      "context_needed": "Speaker person and sentence context.",
+      "safe_to_normalize": "YES (spelling); PARTIAL (gloss)",
+      "normalization_note": "",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "MEDIUM",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 3
+    },
+    {
+      "id": "UNC3-12",
+      "expression": "ente ponno",
+      "normalized_form": "ponno",
+      "source_message_ids": [
+        "SYN_ANJ_0051_M005",
+        "SYN_ANJ_0095_M006"
+      ],
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "exclamation of amazement ('my goodness')",
+      "possible_meanings": [
+        "exclamation of amazement",
+        "literal: 'my gold'"
+      ],
+      "context_needed": "Idiom; tone.",
+      "safe_to_normalize": "YES",
+      "normalization_note": "Treated as a fixed exclamation.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "LOW",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 3
+    },
+    {
+      "id": "UNC3-13",
+      "expression": "kollichu (gaming)",
+      "normalized_form": "kollichu",
+      "source_message_ids": [
+        "SYN_ANJ_0079_M004"
+      ],
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'got (everyone) killed'",
+      "possible_meanings": [
+        "causative: made (someone) get killed",
+        "informal gaming usage; exact sense unverified"
+      ],
+      "context_needed": "Gaming context.",
+      "safe_to_normalize": "YES (spelling)",
+      "normalization_note": "Gloss rests on my reading of a causative form.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "MEDIUM",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 3
+    },
+    {
+      "id": "UNC3-14",
+      "expression": "nee bhagavaan aanu",
+      "normalized_form": "bhagavaan",
+      "source_message_ids": [
+        "SYN_ANJ_0088_M005"
+      ],
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'you're a lifesaver' (joking exaggeration)",
+      "possible_meanings": [
+        "joking exaggeration 'you're a god'",
+        "literal 'you are god'"
+      ],
+      "context_needed": "Tone; friendly banter.",
+      "safe_to_normalize": "YES",
+      "normalization_note": "Treated as idiom; native review for naturalness.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "LOW",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 3
+    },
+    {
+      "id": "UNC3-15",
+      "expression": "kondu varaam / konduvaraam",
+      "normalized_form": "kondu varaam",
+      "source_message_ids": [
+        "SYN_ANJ_0037_M005",
+        "SYN_ANJ_0084_M004",
+        "SYN_ANJ_0084_M005",
+        "SYN_ANJ_0091_M004"
+      ],
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'I'll bring'",
+      "possible_meanings": [
+        "I'll bring (it)",
+        "literally 'taking, I'll come'"
+      ],
+      "context_needed": "Object being brought.",
+      "safe_to_normalize": "YES",
+      "normalization_note": "Roman 'kondu' stands for two different words (കൊണ്ടു / കൊണ്ട്).",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "MEDIUM",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 3
+    },
+    {
+      "id": "UNC3-16",
+      "expression": "nalla (intensifier)",
+      "normalized_form": "nalla",
+      "source_message_ids": [
+        "SYN_ANJ_0059_M004",
+        "SYN_ANJ_0066_M001",
+        "SYN_ANJ_0066_M005",
+        "SYN_ANJ_0075_M002",
+        "SYN_ANJ_0077_M001",
+        "SYN_ANJ_0078_M002",
+        "SYN_ANJ_0080_M001",
+        "SYN_ANJ_0085_M003"
+      ],
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'good' or 'quite / proper'",
+      "possible_meanings": [
+        "good",
+        "quite / proper / a lot (intensifier)"
+      ],
+      "context_needed": "The noun and speaker attitude.",
+      "safe_to_normalize": "YES (spelling); PARTIAL (gloss)",
+      "normalization_note": "",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "MEDIUM",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 3
+    },
+    {
+      "id": "UNC3-17",
+      "expression": "ethra neramaayi",
+      "normalized_form": "neramaayi",
+      "source_message_ids": [
+        "SYN_ANJ_0054_M002"
+      ],
+      "entry_type": "AMBIGUOUS_MEANING",
+      "current_interpretation": "'how long has it been'",
+      "possible_meanings": [
+        "how long has it been (question)",
+        "for ages (exclamatory)"
+      ],
+      "context_needed": "Question vs exclamation.",
+      "safe_to_normalize": "YES (spelling)",
+      "normalization_note": "",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "LOW",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 3
+    },
+    {
+      "id": "UNC3-18",
+      "expression": "single Malayalam item in an English message",
+      "normalized_form": "da / ayyo / adipoli / sheri",
+      "source_message_ids": [
+        "SYN_ANJ_0049_M007",
+        "SYN_ANJ_0057_M006",
+        "SYN_ANJ_0057_M007"
+      ],
+      "entry_type": "LABEL_DECISION",
+      "current_interpretation": "labeled ENGLISH under the single-item rule",
+      "possible_meanings": [
+        "ENGLISH (isolated Malayalam item)",
+        "MIXED if the Malayalam item counts as a clause"
+      ],
+      "context_needed": "Language guidelines §4.",
+      "safe_to_normalize": "YES",
+      "normalization_note": "Borderline: messages of 3 tokens or fewer.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": true,
+      "review_priority": "MEDIUM",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 3
+    },
+    {
+      "id": "UNC3-19",
+      "expression": "short English clause beside Malayalam (MIXED, English run of 2)",
+      "normalized_form": "(MIXED messages)",
+      "source_message_ids": [
+        "SYN_ANJ_0041_M002",
+        "SYN_ANJ_0041_M004",
+        "SYN_ANJ_0042_M002",
+        "SYN_ANJ_0042_M004",
+        "SYN_ANJ_0055_M006",
+        "SYN_ANJ_0056_M004",
+        "SYN_ANJ_0059_M001",
+        "SYN_ANJ_0079_M004",
+        "SYN_ANJ_0098_M003",
+        "SYN_ANJ_0098_M005"
+      ],
+      "entry_type": "LABEL_DECISION",
+      "current_interpretation": "labeled MIXED",
+      "possible_meanings": [
+        "MIXED (separate short English clause)",
+        "MANGLISH (English discourse words in a Malayalam frame)"
+      ],
+      "context_needed": "Language guidelines §3.",
+      "safe_to_normalize": "YES",
+      "normalization_note": "Listed as borderline warnings in the summary.",
+      "native_speaker_review_required": false,
+      "owner_decision_required": true,
+      "review_priority": "HIGH",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 3
+    },
+    {
+      "id": "UNC3-20",
+      "expression": "English clauses kept Latin in malayalam_script",
+      "normalized_form": "(MIXED messages)",
+      "source_message_ids": [
+        "SYN_ANJ_0041_M001",
+        "SYN_ANJ_0041_M002",
+        "SYN_ANJ_0041_M003",
+        "SYN_ANJ_0041_M004",
+        "SYN_ANJ_0042_M002",
+        "SYN_ANJ_0042_M004",
+        "SYN_ANJ_0051_M005",
+        "SYN_ANJ_0052_M004"
+      ],
+      "entry_type": "CONVENTION_DECISION",
+      "current_interpretation": "Latin kept for English clauses and phrases",
+      "possible_meanings": [
+        "keep Latin",
+        "transliterate into Malayalam script"
+      ],
+      "context_needed": "None (convention).",
+      "safe_to_normalize": "YES",
+      "normalization_note": "Confirmed by the project owner after the Batch 3 review: English clauses stay in Latin script inside malayalam_script. Whether native speakers find this natural is still unverified.",
+      "native_speaker_review_required": false,
+      "owner_decision_required": true,
+      "review_priority": "HIGH",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 3
+    },
+    {
+      "id": "UNC3-21",
+      "expression": "Hindi and Tamil in Roman letters",
+      "normalized_form": "kya kar rahe ho / enna panra",
+      "source_message_ids": [
+        "SYN_ANJ_0097_M001",
+        "SYN_ANJ_0097_M003"
+      ],
+      "entry_type": "LANGUAGE_ID_CAUTION",
+      "current_interpretation": "labeled OTHER",
+      "possible_meanings": [
+        "Hindi / Tamil as written",
+        "'enna' also occurs in Malayalam (what / then)"
+      ],
+      "context_needed": "Language identification by a speaker of these languages.",
+      "safe_to_normalize": "N/A (not normalized)",
+      "normalization_note": "I am not confident of the Hindi and Tamil spellings; they need review by speakers of those languages.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "HIGH",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 3
+    },
+    {
+      "id": "UNC3-22",
+      "expression": "implausible or unusual spellings",
+      "normalized_form": "kudi / neladu / nokkoo / mudalu",
+      "source_message_ids": [
+        "SYN_ANJ_0040_M002",
+        "SYN_ANJ_0050_M001",
+        "SYN_ANJ_0054_M003",
+        "SYN_ANJ_0087_M001"
+      ],
+      "entry_type": "SPELLING_PLAUSIBILITY",
+      "current_interpretation": "normalized to koodi / nilathu / nokku / muthal",
+      "possible_meanings": [
+        "plausible chat respelling",
+        "typo",
+        "different word"
+      ],
+      "context_needed": "Native-speaker judgment.",
+      "safe_to_normalize": "PARTIAL",
+      "normalization_note": "Flagged by an automatic similarity check; kept as authored variants.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": false,
+      "review_priority": "MEDIUM",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 3
+    },
+    {
+      "id": "UNC3-23",
+      "expression": "non-English loans and named entities (token language)",
+      "normalized_form": "sambaar / sadya / payasam / biriyani / Priya / Thrissur",
+      "source_message_ids": [
+        "SYN_ANJ_0047_M001",
+        "SYN_ANJ_0047_M005",
+        "SYN_ANJ_0047_M006",
+        "SYN_ANJ_0056_M002",
+        "SYN_ANJ_0056_M004",
+        "SYN_ANJ_0059_M006",
+        "SYN_ANJ_0065_M001",
+        "SYN_ANJ_0068_M001"
+      ],
+      "entry_type": "LABEL_POLICY",
+      "current_interpretation": "loans MALAYALAM; names and places OTHER",
+      "possible_meanings": [
+        "established non-English loan (MALAYALAM)",
+        "named entity (OTHER)"
+      ],
+      "context_needed": "None (policy).",
+      "safe_to_normalize": "YES",
+      "normalization_note": "Project owner confirmed after the Batch 3 review: Malayalam words written in Latin letters are classified as MALAYALAM, and person and place names as OTHER. Native review of the script spellings is still needed.",
+      "native_speaker_review_required": true,
+      "owner_decision_required": true,
+      "review_priority": "MEDIUM",
+      "synthetic": true,
+      "review_status": "PENDING",
+      "source_batch": 3
+    }
+  ]
+}
