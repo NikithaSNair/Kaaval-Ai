@@ -1,0 +1,189 @@
+{
+  "schema_version": "1.0",
+  "purpose": "Neutral everyday language-identification test fixtures for KAAVAL-AI D4. Strictly tests language categories (EN, MANGLISH, ML_SCRIPT, OTHER, PUNCT), never stage classification.",
+  "contains_real_messages": false,
+  "contains_grooming_content": false,
+  "d4_labels": ["EN", "MANGLISH", "ML_SCRIPT", "OTHER", "PUNCT"],
+  "fixtures": [
+    {
+      "test_id": "LID-FIX-001",
+      "category": "english",
+      "original_text": "Today I have college in the morning.",
+      "tokens": ["Today", "I", "have", "college", "in", "the", "morning", "."],
+      "expected_language_category": "EN",
+      "expected_token_labels": ["EN", "EN", "EN", "EN", "EN", "EN", "EN", "PUNCT"],
+      "reason": "Everyday English sentence about college with trailing period punctuation.",
+      "is_ambiguous": false
+    },
+    {
+      "test_id": "LID-FIX-002",
+      "category": "english",
+      "original_text": "The train arrived early today!",
+      "tokens": ["The", "train", "arrived", "early", "today", "!"],
+      "expected_language_category": "EN",
+      "expected_token_labels": ["EN", "EN", "EN", "EN", "EN", "PUNCT"],
+      "reason": "Standard English travel sentence with exclamation mark.",
+      "is_ambiguous": false
+    },
+    {
+      "test_id": "LID-FIX-003",
+      "category": "english",
+      "original_text": "Mom made fresh tea and snacks.",
+      "tokens": ["Mom", "made", "fresh", "tea", "and", "snacks", "."],
+      "expected_language_category": "EN",
+      "expected_token_labels": ["EN", "EN", "EN", "EN", "EN", "EN", "PUNCT"],
+      "reason": "Everyday English sentence about family and food.",
+      "is_ambiguous": false
+    },
+    {
+      "test_id": "LID-FIX-004",
+      "category": "malayalam_script",
+      "original_text": "ഇന്ന് നല്ല മഴയുണ്ട് .",
+      "tokens": ["ഇന്ന്", "നല്ല", "മഴയുണ്ട്", "."],
+      "expected_language_category": "ML_SCRIPT",
+      "expected_token_labels": ["ML_SCRIPT", "ML_SCRIPT", "ML_SCRIPT", "PUNCT"],
+      "reason": "All lexical tokens use Malayalam Unicode script (U+0D00–U+0D7F) about weather.",
+      "is_ambiguous": false
+    },
+    {
+      "test_id": "LID-FIX-005",
+      "category": "malayalam_script",
+      "original_text": "ഞാൻ നാളെ വായിക്കാം .",
+      "tokens": ["ഞാൻ", "നാളെ", "വായിക്കാം", "."],
+      "expected_language_category": "ML_SCRIPT",
+      "expected_token_labels": ["ML_SCRIPT", "ML_SCRIPT", "ML_SCRIPT", "PUNCT"],
+      "reason": "All lexical tokens use Malayalam Unicode script about reading tomorrow.",
+      "is_ambiguous": false
+    },
+    {
+      "test_id": "LID-FIX-006",
+      "category": "malayalam_script",
+      "original_text": "അമ്മ ചായ ഉണ്ടാക്കി .",
+      "tokens": ["അമ്മ", "ചായ", "ഉണ്ടാക്കി", "."],
+      "expected_language_category": "ML_SCRIPT",
+      "expected_token_labels": ["ML_SCRIPT", "ML_SCRIPT", "ML_SCRIPT", "PUNCT"],
+      "reason": "Everyday Malayalam Unicode sentence about family and tea.",
+      "is_ambiguous": false
+    },
+    {
+      "test_id": "LID-FIX-007",
+      "category": "manglish",
+      "original_text": "Innu nalla mazha und .",
+      "tokens": ["Innu", "nalla", "mazha", "und", "."],
+      "expected_language_category": "MANGLISH",
+      "expected_token_labels": ["MANGLISH", "MANGLISH", "MANGLISH", "MANGLISH", "PUNCT"],
+      "reason": "Everyday Malayalam written in Roman script about today's rain.",
+      "is_ambiguous": false
+    },
+    {
+      "test_id": "LID-FIX-008",
+      "category": "manglish",
+      "original_text": "Njan naale veettil ethum .",
+      "tokens": ["Njan", "naale", "veettil", "ethum", "."],
+      "expected_language_category": "MANGLISH",
+      "expected_token_labels": ["MANGLISH", "MANGLISH", "MANGLISH", "MANGLISH", "PUNCT"],
+      "reason": "Romanized Malayalam sentence about reaching home tomorrow.",
+      "is_ambiguous": false
+    },
+    {
+      "test_id": "LID-FIX-009",
+      "category": "manglish",
+      "original_text": "Amma ravile dosa undakki .",
+      "tokens": ["Amma", "ravile", "dosa", "undakki", "."],
+      "expected_language_category": "MANGLISH",
+      "expected_token_labels": ["MANGLISH", "MANGLISH", "OTHER", "MANGLISH", "PUNCT"],
+      "reason": "Mostly Romanized Malayalam; 'dosa' is a shared culinary loanword/proper food term that may also be tagged EN or MANGLISH depending on guideline.",
+      "is_ambiguous": true
+    },
+    {
+      "test_id": "LID-FIX-010",
+      "category": "mixed_en_manglish",
+      "original_text": "Today njan library pokum .",
+      "tokens": ["Today", "njan", "library", "pokum", "."],
+      "expected_language_category": "MIXED_EN_MANGLISH",
+      "expected_token_labels": ["EN", "MANGLISH", "EN", "MANGLISH", "PUNCT"],
+      "reason": "Alternates clearly between English ('Today', 'library') and Romanized Malayalam ('njan', 'pokum').",
+      "is_ambiguous": false
+    },
+    {
+      "test_id": "LID-FIX-011",
+      "category": "mixed_en_manglish",
+      "original_text": "Exam kazhinju we can drink chaya !",
+      "tokens": ["Exam", "kazhinju", "we", "can", "drink", "chaya", "!"],
+      "expected_language_category": "MIXED_EN_MANGLISH",
+      "expected_token_labels": ["EN", "MANGLISH", "EN", "EN", "EN", "MANGLISH", "PUNCT"],
+      "reason": "Code-mixed sentence combining English clauses with Romanized Malayalam words.",
+      "is_ambiguous": false
+    },
+    {
+      "test_id": "LID-FIX-012",
+      "category": "mixed_en_manglish",
+      "original_text": "Bus late aanu , mazha und .",
+      "tokens": ["Bus", "late", "aanu", ",", "mazha", "und", "."],
+      "expected_language_category": "MIXED_EN_MANGLISH",
+      "expected_token_labels": ["EN", "EN", "MANGLISH", "PUNCT", "MANGLISH", "MANGLISH", "PUNCT"],
+      "reason": "English travel words ('Bus', 'late') mixed with Romanized Malayalam ('aanu', 'mazha', 'und').",
+      "is_ambiguous": false
+    },
+    {
+      "test_id": "LID-FIX-013",
+      "category": "mixed_ml_script_en",
+      "original_text": "ഇന്ന് I have exam .",
+      "tokens": ["ഇന്ന്", "I", "have", "exam", "."],
+      "expected_language_category": "MIXED_ML_SCRIPT_EN",
+      "expected_token_labels": ["ML_SCRIPT", "EN", "EN", "EN", "PUNCT"],
+      "reason": "Combines native Malayalam script token with English words.",
+      "is_ambiguous": false
+    },
+    {
+      "test_id": "LID-FIX-014",
+      "category": "mixed_ml_script_en",
+      "original_text": "ചായ ready aanu .",
+      "tokens": ["ചായ", "ready", "aanu", "."],
+      "expected_language_category": "MIXED_ML_SCRIPT_EN_MANGLISH",
+      "expected_token_labels": ["ML_SCRIPT", "EN", "MANGLISH", "PUNCT"],
+      "reason": "Three-way script/language mix: Malayalam Unicode, English, and Manglish in one sentence.",
+      "is_ambiguous": false
+    },
+    {
+      "test_id": "LID-FIX-015",
+      "category": "mixed_ml_script_en",
+      "original_text": "നാളെ morning bus യാത്ര .",
+      "tokens": ["നാളെ", "morning", "bus", "യാത്ര", "."],
+      "expected_language_category": "MIXED_ML_SCRIPT_EN",
+      "expected_token_labels": ["ML_SCRIPT", "EN", "EN", "ML_SCRIPT", "PUNCT"],
+      "reason": "Malayalam Unicode travel tokens mixed with English words.",
+      "is_ambiguous": false
+    },
+    {
+      "test_id": "LID-FIX-016",
+      "category": "ambiguous_romanized",
+      "original_text": "Kollam",
+      "tokens": ["Kollam"],
+      "expected_language_category": "UNCERTAIN",
+      "expected_token_labels": null,
+      "reason": "Without context, 'Kollam' can mean 'good/nice' (MANGLISH) or the city of Kollam in Kerala (OTHER/named entity).",
+      "is_ambiguous": true
+    },
+    {
+      "test_id": "LID-FIX-017",
+      "category": "ambiguous_romanized",
+      "original_text": "Innu college-il pokum",
+      "tokens": ["Innu", "college-il", "pokum"],
+      "expected_language_category": "MIXED_HYBRID_TOKEN",
+      "expected_token_labels": null,
+      "reason": "'college-il' attaches a Malayalam suffix (-il) to an English stem ('college'); mirrors WoLLaI's 'Mix' category, pending team policy decision.",
+      "is_ambiguous": true
+    },
+    {
+      "test_id": "LID-FIX-018",
+      "category": "ambiguous_romanized",
+      "original_text": "padam nalla aanu",
+      "tokens": ["padam", "nalla", "aanu"],
+      "expected_language_category": "MANGLISH",
+      "expected_token_labels": null,
+      "reason": "Ambiguous Romanization: 'padam' can mean 'lesson' (പാഠം), 'movie' (പടം), or 'picture' depending on context; exact label policy requires review.",
+      "is_ambiguous": true
+    }
+  ]
+}
