@@ -102,14 +102,23 @@ def test_neutral_lid_fixtures_alignment_and_categories() -> None:
         assert fix["reason"].strip()
 
         labels = fix["expected_token_labels"]
-        if labels is None:
-            assert fix["is_ambiguous"] is True
+        if fix["is_ambiguous"]:
+            assert labels is None, (
+                f"{tid}: ambiguous fixture must have null expected_token_labels"
+            )
         else:
+            assert isinstance(labels, list), (
+                f"{tid}: non-ambiguous fixture must define expected_token_labels"
+            )
             assert len(labels) == len(fix["tokens"])
             for lbl in labels:
                 assert lbl in LID_LABELS
 
     assert seen_categories == expected_categories
+
+    by_id = {fix["test_id"]: fix for fix in data["fixtures"]}
+    assert by_id["LID-FIX-009"]["is_ambiguous"] is True
+    assert by_id["LID-FIX-009"]["expected_token_labels"] is None  
 
 
 def test_lid_map_and_validate_prevent_mix_guessing_and_leakage(tmp_path: Path) -> None:

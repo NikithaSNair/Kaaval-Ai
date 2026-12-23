@@ -91,7 +91,7 @@
       "original_text": "Amma ravile dosa undakki .",
       "tokens": ["Amma", "ravile", "dosa", "undakki", "."],
       "expected_language_category": "MANGLISH",
-      "expected_token_labels": ["MANGLISH", "MANGLISH", "OTHER", "MANGLISH", "PUNCT"],
+      "expected_token_labels": null,
       "reason": "Mostly Romanized Malayalam; 'dosa' is a shared culinary loanword/proper food term that may also be tagged EN or MANGLISH depending on guideline.",
       "is_ambiguous": true
     },

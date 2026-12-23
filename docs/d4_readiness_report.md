@@ -102,7 +102,7 @@ Verified on `data/lid/mapped/`:
 ## 7. Neutral Test Fixtures (`ml/tests/fixtures/lid_neutral_fixtures.json`)
 
 - **Fixtures:** `18` harmless everyday cases (`3` each for `english`, `malayalam_script`, `manglish`, `mixed_en_manglish`, `mixed_ml_script_en`, `ambiguous_romanized`).
-- **Ambiguous / uncertain cases:** `4` flagged `is_ambiguous: true` (3 with `expected_token_labels: null`, e.g., `Kollam`, `college-il`, `padam`), intentionally refusing to force confident labels without guideline/context confirmation.
+- **Ambiguous / uncertain cases:** `4` flagged `is_ambiguous: true` (all 4 with `expected_token_labels: null`, including `LID-FIX-009` (`dosa`), `Kollam`, `college-il`, and `padam`), intentionally refusing to force confident labels without guideline/context confirmation.
 - **Safety:** `contains_real_messages: false`, `contains_grooming_content: false`.
 
 ---
